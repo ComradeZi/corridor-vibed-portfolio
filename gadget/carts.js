@@ -18,7 +18,10 @@ export const CARTS = {
   nuts: { name: 'Night Under the Stars', label: 'NIGHT STARS', color: '#4a55e0' },
   fire16: { name: 'Waiting on Forever, Fire16', label: 'FIRE16', color: '#22b36b' },
 };
-export const GAME = { name: 'Case Catch', label: 'CASE CATCH', color: '#59616b', note: 'A tiny game. Slide the case under every falling phone.' };
+export const GAMES = [
+  { game: 'catch', name: 'Case Catch', label: 'CASE CATCH', color: '#59616b', note: 'A tiny game. Slide the case under every falling phone.' },
+  { game: 'blocks', name: 'Block Drop', label: 'BLOCK DROP', color: '#ffe14a', note: 'Fill whole rows to clear them. A turns the block, down drops it faster.' },
+];
 
 // shell plastics; the first is what visitors see first
 export const SHELLS = [

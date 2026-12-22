@@ -239,7 +239,7 @@ export class Device {
       add(new THREE.BoxGeometry(w, h, 0.16), black, x, y, 0.12);
       const n = Math.round(w / 0.13);
       for (let k = 0; k < n; k++) [-1, 1].forEach((d) => add(new THREE.BoxGeometry(0.05, 0.12, 0.05), metal, x - w / 2 + (k + 0.5) * (w / n), y + d * (h / 2 + 0.04), 0.06));
-      const p = print(i ? 'HONG KONG' : 'BT 1998', w * 0.85, 0.24, { color: '#dfe6ea', size: 20 });
+      const p = print(i ? 'BOOTLEG' : 'BT 1992', w * 0.85, 0.24, { color: '#dfe6ea', size: 20 });
       p.position.set(x, y, 0.205);
       p.renderOrder = 0;
       root.add(p);
@@ -383,7 +383,7 @@ export class Device {
       c.font = '500 26px ' + FONT;
       c.fillText('Multimedia designer', 32, 122);
       c.fillText('Designed in Hong Kong', 32, 156);
-      c.fillText('Contains 11 projects and one game', 32, 190);
+      c.fillText('Contains 11 projects and two games', 32, 190);
       let x = 32;
       for (let i = 0; i < 62; i++) { const w = 2 + ((i * 7) % 5); if (i % 2) c.fillRect(x, 208, w, 30); x += w + 1; }
     }, 2);
@@ -446,7 +446,13 @@ export class Device {
       p.beginPath(); p.roundRect(2, 2, 308, 280, 20); p.clip();
       p.fillStyle = '#fff';
       p.fillRect(0, 0, 312, 284);
-      if (im) { const s = Math.max(312 / im.naturalWidth, 218 / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; p.save(); p.beginPath(); p.rect(0, 66, 312, 218); p.clip(); p.drawImage(im, (312 - w) / 2, 66 + (218 - h) / 2, w, h); p.restore(); } else {
+      if (im) { const s = Math.max(312 / im.naturalWidth, 218 / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; p.save(); p.beginPath(); p.rect(0, 66, 312, 218); p.clip(); p.drawImage(im, (312 - w) / 2, 66 + (218 - h) / 2, w, h); p.restore(); } else if (c.game === 'blocks') {
+        p.fillStyle = '#2b323b'; p.fillRect(0, 66, 312, 218);
+        [['#a274f2', [[2, 0], [1, 1], [2, 1], [3, 1]]], ['#1fc3ff', [[0, 3], [1, 3], [2, 3], [3, 3]]], ['#ff5a3c', [[4, 2], [5, 2], [4, 3], [5, 3]]]].forEach(([colour, cells]) => {
+          p.fillStyle = colour;
+          cells.forEach(([x, y]) => { p.beginPath(); p.roundRect(9 + x * 49, 78 + y * 49, 46, 46, 10); p.fill(); });
+        });
+      } else {
         p.fillStyle = '#d9f0e4'; p.fillRect(0, 66, 312, 218);
         p.strokeStyle = '#ff5fa8'; p.lineWidth = 16; p.lineCap = p.lineJoin = 'round';
         p.beginPath(); p.moveTo(86, 178); p.lineTo(98, 246); p.lineTo(214, 246); p.lineTo(226, 178); p.stroke();

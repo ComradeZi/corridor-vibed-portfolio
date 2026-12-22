@@ -1,6 +1,7 @@
 /* What is on the gadget's screen: start-up, home, a project's pictures, a game. */
 
 import { SCREENS } from './screens.js';
+import { Blocks } from './blocks.js';
 
 const W = 640, H = 480;
 const FONT = '"M PLUS Rounded 1c", system-ui, sans-serif';
@@ -19,7 +20,8 @@ export class Screen {
     this.at = 0;
     this.pictures = new Map();
     this.best = 0;
-    try { this.best = Number(localStorage.getItem('gadget-best')) || 0; } catch (_) { /* no record */ }
+    this.bestBlocks = 0;
+    try { this.best = Number(localStorage.getItem('gadget-best')) || 0; this.bestBlocks = Number(localStorage.getItem('gadget-best-blocks')) || 0; } catch (_) { /* no record */ }
   }
 
   set(mode, now) { this.mode = mode; this.at = now; this.fresh = true; }
@@ -67,7 +69,7 @@ export class Screen {
     else if (this.mode === 'project') {
       if (!this.touched && this.items.length > 1 && now - this.turned > 3800) this.turn(1, now);
       moving = this._project(now, t);
-    } else if (this.mode === 'game') { moving = true; this._game(now); } else if (this.fresh) { this.g.fillStyle = '#15191d'; this.g.fillRect(0, 0, W, H); }
+    } else if (this.mode === 'game') { moving = true; if (this.cart.game === 'blocks') this._blocks(now); else this._game(now); } else if (this.fresh) { this.g.fillStyle = '#15191d'; this.g.fillRect(0, 0, W, H); }
     const did = moving || this.fresh;
     this.fresh = false;
     return did;
@@ -154,13 +156,48 @@ export class Screen {
     return k < 1;
   }
 
-  /* ---------- Case Catch ---------- */
-  _reset(playing) { this.game = { playing, x: W / 2, v: 0, score: 0, miss: 0, phones: [], wait: 0.4, bits: [], last: 0, flash: 0 }; }
-
-  press(key) { // A on the game
-    if (this.mode === 'game' && key === 'a' && !this.game.playing) { this._reset(true); return true; }
-    return false;
+  /* ---------- games ---------- */
+  start() {
+    if (this.mode !== 'game' || this.game.playing) return false;
+    this._reset(true);
+    return true;
   }
+
+  press(key) { // true when the game used it
+    if (key === 'a' && this.start()) return true;
+    if (this.mode !== 'game' || this.cart.game !== 'blocks' || !this.game.playing) return false;
+    if (key === 'left' || key === 'right') this.game.move(key === 'left' ? -1 : 1);
+    else if (key === 'a' || key === 'up') this.game.rotate();
+    else return key === 'down';
+    return true;
+  }
+
+  _card(title, note) {
+    const g = this.g;
+    g.fillStyle = '#fff';
+    g.beginPath(); g.roundRect(90, 130, W - 180, 190, 26); g.fill();
+    g.fillStyle = INK;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 58px ' + FONT;
+    g.fillText(title, W / 2, 192, W - 220);
+    g.font = '500 28px ' + FONT;
+    g.fillText(note, W / 2, 262);
+  }
+
+  /* ---------- Block Drop ---------- */
+  _blocks(now) {
+    const s = this.game, dt = this.paused ? 0 : Math.min(0.1, (now - (s.last || now)) / 1000);
+    s.last = now;
+    const event = s.step(dt, this.held || 0, this.soft);
+    if (event === 'over' && s.score > this.bestBlocks) { this.bestBlocks = s.score; try { localStorage.setItem('gadget-best-blocks', s.score); } catch (_) { /* this visit */ } }
+    if (event && this.onscore) this.onscore(event === 'clear');
+    s.draw(this.g, W, H, this.bestBlocks);
+    if (!s.playing) this._card(s.over ? s.score + ' points' : 'Block Drop', 'Press A to ' + (s.over ? 'play again' : 'start') + (this.bestBlocks ? '. Best: ' + this.bestBlocks : ''));
+  }
+
+  /* ---------- Case Catch ---------- */
+  _reset(playing) { this.game = this.cart.game === 'blocks' ? new Blocks(playing) : { playing, x: W / 2, v: 0, score: 0, miss: 0, phones: [], wait: 0.4, bits: [], last: 0, flash: 0 }; }
 
   _phone(x, y, a, colour, cased) {
     const g = this.g;
@@ -178,7 +215,7 @@ export class Screen {
   }
 
   _game(now) {
-    const g = this.g, s = this.game, dt = Math.min(0.04, (now - (s.last || now)) / 1000), held = this.held || 0;
+    const g = this.g, s = this.game, dt = this.paused ? 0 : Math.min(0.04, (now - (s.last || now)) / 1000), held = this.held || 0;
     s.last = now;
     g.fillStyle = s.flash > 0 ? '#ffd9d2' : '#d9f0e4';
     g.fillRect(0, 0, W, H);
@@ -219,15 +256,6 @@ export class Screen {
     g.fillText(String(s.score), 24, 38);
     for (let i = 0; i < 3; i++) { g.globalAlpha = i < 3 - s.miss ? 1 : 0.2; g.beginPath(); g.roundRect(W - 40 - i * 30, 20, 19, 34, 5); g.fill(); }
     g.globalAlpha = 1;
-    if (!s.playing) {
-      g.fillStyle = '#fff';
-      g.beginPath(); g.roundRect(90, 130, W - 180, 190, 26); g.fill();
-      g.fillStyle = INK;
-      g.textAlign = 'center';
-      g.font = '900 58px ' + FONT;
-      g.fillText(s.over ? s.score + (s.score === 1 ? ' phone saved' : ' phones saved') : 'Case Catch', W / 2, 192, W - 220);
-      g.font = '500 28px ' + FONT;
-      g.fillText('Press A to ' + (s.over ? 'play again' : 'start') + (this.best ? '. Best: ' + this.best : ''), W / 2, 262);
-    }
+    if (!s.playing) this._card(s.over ? s.score + (s.score === 1 ? ' phone saved' : ' phones saved') : 'Case Catch', 'Press A to ' + (s.over ? 'play again' : 'start') + (this.best ? '. Best: ' + this.best : ''));
   }
 }

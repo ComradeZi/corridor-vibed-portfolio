@@ -153,6 +153,11 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .facts div { grid-template-columns: minmax(0, 9em) minmax(0, 1fr); }
   .big__bar .jelly { padding: 10px 13px 11px; }
 }
+/* the gadget's own screen shows the name and "A Open", so the caption is only for screen readers and keyboards here */
+@media (max-width: 559px), (max-width: 760px) and (min-height: 520px) {
+  .caption:not(:focus-within) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .is-about .stage { margin-bottom: calc(56svh - 96px); }
+}
 @media (max-height: 519px) and (min-width: 560px) {
   .top { position: absolute; inset: 0 0 auto; z-index: 1; align-items: flex-start; }
   .top nav { flex-direction: column; }

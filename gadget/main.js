@@ -3,7 +3,7 @@
 import { Device } from './device.js';
 import { Screen } from './screen.js';
 import { SCREENS } from './screens.js';
-import { cartFor, GAME, SHELLS } from './carts.js';
+import { cartFor, GAMES, SHELLS } from './carts.js';
 
 const $ = (id) => document.getElementById(id);
 const projects = Array.isArray(window.PROJECTS) ? window.PROJECTS : [];
@@ -28,7 +28,7 @@ function button(cls, text, fn) { const b = el('button', cls, text); b.type = 'bu
 await Promise.all(['900 40px', '500 30px'].map((f) => document.fonts.load(f + ' "M PLUS Rounded 1c"', 'BARTON'))).catch(() => {});
 
 const carts = projects.map((p, i) => { const items = mediaOf(p); return { ...cartFor(p, i), project: p, items, picture: small(items.find((s) => !isVideo(s)) || items[0] || '') }; });
-carts.push({ ...GAME, game: true, items: [] });
+GAMES.forEach((g) => carts.push({ ...g, items: [] }));
 
 /* ---------------------------------- sound -------------------------------- */
 const audio = { on: false, ctx: null };
@@ -150,17 +150,19 @@ screen.onscore = (ok) => { (ok ? play.good : play.bad)(); if (!ok) device.rumble
 
 function act(part, down) {
   if (part === 'left' || part === 'right') screen.held = down ? (part === 'left' ? -1 : 1) : 0;
+  if (part === 'down') screen.soft = down;
   device.press(part, down);
   if (!down) return;
   play.click();
   if (coarse) buzz(8);
   const now = performance.now(), c = carts[current];
+  if (part !== 'a' && screen.press(part)) return; // a running game may want the pad
   if (part === 'left' || part === 'right') { if (c) screen.turn(part === 'left' ? -1 : 1, now, true); else insert(part === 'left' ? carts.length - 1 : 0); } else if (part === 'up' || part === 'down') insert(((c ? current : part === 'up' ? 0 : -1) + (part === 'up' ? -1 : 1) + carts.length) % carts.length);
   else if (part === 'a') { if (!c) insert(0); else if (c.game) screen.press('a'); else if (screen.mode === 'project') setTimeout(() => go(idOf(c.project, current)), 90); } else if (part === 'b') eject();
   else if (part === 'select') setShell(shell + 1);
   else if (part === 'start') toggleSound();
 }
-$('cap-open').addEventListener('click', () => { const c = carts[current]; if (!c) return; if (c.game) { screen.press('a'); device.wake(400); } else go(idOf(c.project, current)); });
+$('cap-open').addEventListener('click', () => { const c = carts[current]; if (!c) return; if (c.game) { screen.start(); device.wake(400); } else go(idOf(c.project, current)); });
 
 let grab = null;
 const view = $('view');
@@ -217,7 +219,7 @@ window.addEventListener('keydown', (e) => {
   if (!e.repeat) act(part, true);
 });
 window.addEventListener('keyup', (e) => { const part = KEYS[e.code]; if (part && device && device.pressed[part]) act(part, false); });
-window.addEventListener('blur', () => { screen.held = 0; if (device) Object.keys(device.pressed).forEach((k) => { device.pressed[k] = 0; }); });
+window.addEventListener('blur', () => { screen.held = 0; screen.soft = false; if (device) Object.keys(device.pressed).forEach((k) => { device.pressed[k] = 0; }); });
 
 /* ------------------------------ project page ----------------------------- */
 const seen = new IntersectionObserver((list) => list.forEach(({ target, isIntersecting }) => { const v = target.querySelector('video'); if (v) { if (isIntersecting) v.play().catch(() => {}); else v.pause(); } }), { rootMargin: '10% 0px' });
@@ -348,6 +350,7 @@ async function show(id, instant) {
   const mine = ++busy, was = shown, index = find(id), html = document.documentElement;
   const wait = (ms) => new Promise((r) => setTimeout(r, instant ? 0 : ms));
   shown = id;
+  screen.paused = !!id;
   if ($('big').open) $('big').close();
   if (device) device.zoomTo = 0;
   html.classList.remove('is-diving');
