@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barton Ting, multimedia designer in Hong Kong</title>
+<meta name="description" content="Pop-ups, 3D, animation, AR and print by Barton Ting, a multimedia designer in Hong Kong.">
+<meta name="theme-color" content="#eceff1">
+<meta property="og:title" content="Barton Ting, multimedia designer">
+<meta property="og:description" content="Pop-ups, 3D, animation, AR and print from Hong Kong.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23eceff1' d='M0 0h8v8H0z'/%3E%3Cpath fill='%231828ff' d='M1 1h2v6H1zM3 1h3v1H3zM5 2h2v1H5zM3 3h3v2H3zM5 5h2v1H5zM3 6h3v1H3z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="signal.css">
+<script src="../projects.js"></script>
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<div id="home">
+  <header class="bar">
+    <a class="bar__name" href="#top">Barton Ting</a>
+    <nav aria-label="Main">
+      <a href="#work">Work</a>
+      <a href="#index">Index</a>
+      <a href="#about">About</a>
+      <button class="ink" type="button" aria-label="Change the ink colour" title="Change the ink colour"><span></span></button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="hero__field" id="field"></div>
+      <h1 class="fit" data-lines="Barton|Ting" data-one>Barton Ting</h1>
+      <p class="hero__what">Multimedia designer in Hong Kong. Pop-ups, 3D, animation, AR and print.</p>
+    </section>
+    <div id="work"></div>
+    <section class="index" id="index">
+      <h2 class="small-title">Index</h2>
+      <div class="index__filters" id="filters" role="group" aria-label="Filter the index"></div>
+      <div class="index__body">
+        <ul class="index__list" id="list"></ul>
+        <div class="index__view" id="index-view" aria-hidden="true"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="about" id="about">
+    <div class="about__text" id="bio"></div>
+    <ul class="about__links" id="links"></ul>
+    <a class="fit about__mail" id="mail" data-one></a>
+  </footer>
+</div>
+
+<article class="page" id="page" tabindex="-1" hidden></article>
+
+<dialog class="big" id="big" aria-label="Full-size picture">
+  <div class="big__stage" id="big-stage"></div>
+  <div class="big__bar">
+    <button id="big-prev" type="button">Previous</button>
+    <span id="big-count"></span>
+    <button id="big-next" type="button">Next</button>
+    <button id="big-close" type="button">Close</button>
+  </div>
+</dialog>
+<canvas class="wipe" id="wipe" aria-hidden="true" hidden></canvas>
+<noscript><p class="noscript">This page needs JavaScript. You can reach Barton at <a href="mailto:ting.barton@gmail.com">ting.barton@gmail.com</a>.</p></noscript>
+</body>
+</html>

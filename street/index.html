@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barton Ting, multimedia designer in Hong Kong</title>
+<meta name="description" content="Walk down a pixel Hong Kong street where every shop is a project by Barton Ting: pop-ups, 3D, animation, AR and print.">
+<meta name="theme-color" content="#1d2650">
+<meta property="og:title" content="Barton Ting's street">
+<meta property="og:description" content="A pixel Hong Kong street where every shop is a project.">
+<meta property="og:type" content="website">
+<link rel="icon" href="art/icon.png">
+<link rel="preload" href="fonts/jersey.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/silkscreen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="street.css">
+<script src="../projects.js"></script>
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<main id="street">
+  <canvas id="view" role="img" aria-label="A pixel art street in Hong Kong. Every shop is one of Barton Ting's projects. Use All work for a plain list."></canvas>
+
+  <header class="top">
+    <h1><button id="home" type="button">Barton Ting</button></h1>
+    <nav aria-label="Main">
+      <button class="chip" id="open-list" type="button">All work</button>
+      <button class="chip" id="open-about" type="button">About</button>
+      <button class="chip chip--icon" id="sound" type="button" aria-pressed="false" aria-label="Sound">
+        <svg viewBox="0 0 13 11" aria-hidden="true"><path d="M0 4h3v3H0zM3 3h1v5H3zM4 2h1v7H4zM5 1h1v9H5z"/><path class="on" d="M8 4h1v3H8zM10 2h1v7h-1zM12 1h1v9h-1z"/><path class="off" d="M8 3h1v1H8zM9 4h1v1H9zM10 5h1v1h-1zM11 6h1v1h-1zM12 7h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM9 6h1v1H9zM8 7h1v1H8z"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <div class="dock">
+    <section class="card" id="card" aria-live="polite">
+      <div class="card__text"><h2 id="card-name"></h2><p id="card-note"></p></div>
+      <button class="go" id="enter" type="button">Go in</button>
+    </section>
+    <nav class="line" id="line" aria-label="Tram stops"></nav>
+  </div>
+  <p class="toast" id="toast" role="status"></p>
+</main>
+
+<article class="page" id="page" tabindex="-1" hidden></article>
+
+<section class="board" id="board" tabindex="-1" hidden aria-labelledby="board-title">
+  <header class="board__head">
+    <h2 id="board-title">All work</h2>
+    <button class="chip" type="button" data-close>Back to the street</button>
+  </header>
+  <div class="board__filters" id="filters" role="group" aria-label="Filter the work"></div>
+  <ol class="board__list" id="list"></ol>
+</section>
+
+<dialog class="view" id="big" aria-label="Full-size picture">
+  <div class="view__stage" id="big-stage"></div>
+  <div class="view__bar">
+    <button class="chip" id="big-prev" type="button">Previous</button>
+    <span id="big-count"></span>
+    <button class="chip" id="big-next" type="button">Next</button>
+    <button class="chip" id="big-close" type="button">Close</button>
+  </div>
+</dialog>
+
+<canvas class="wipe" id="wipe" aria-hidden="true"></canvas>
+<noscript><p class="noscript">This street needs JavaScript. You can reach Barton at <a href="mailto:ting.barton@gmail.com">ting.barton@gmail.com</a>.</p></noscript>
+</body>
+</html>
