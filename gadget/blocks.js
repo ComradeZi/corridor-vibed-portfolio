@@ -79,6 +79,14 @@ export class Blocks {
     return this.full.length;
   }
 
+  press(key) { // true when the game used it
+    if (!this.playing) return false;
+    if (key === 'left' || key === 'right') this.move(key === 'left' ? -1 : 1);
+    else if (key === 'a' || key === 'up') this.rotate();
+    else return key === 'down';
+    return true;
+  }
+
   // returns 'clear' or 'over' when that has just happened
   step(dt, held, soft) {
     if (!this.playing) return '';
@@ -155,5 +163,16 @@ export class Blocks {
     g.fillText('A', 422, 434);
     const rows = this.next.m.filter((r) => r.some(Boolean));
     rows.forEach((r, j) => r.forEach((q, i) => { if (q) this._cell(g, x + i * 36, 72 + j * 36, 36, this.next.c); }));
+    if (!this.playing) this._card(g, W, this.over ? this.score + ' points' : 'Block Drop', 'Press A to ' + (this.over ? 'play again' : 'start') + (best ? '. Best: ' + best : ''));
+  }
+
+  _card(g, W, title, note) {
+    g.fillStyle = '#fff';
+    g.beginPath(); g.roundRect(90, 130, W - 180, 190, 26); g.fill();
+    g.fillStyle = INK;
+    g.font = '900 58px ' + FONT;
+    g.fillText(title, W / 2, 192, W - 220);
+    g.font = '500 28px ' + FONT;
+    g.fillText(note, W / 2, 262);
   }
 }

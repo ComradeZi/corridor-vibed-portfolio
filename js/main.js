@@ -1382,34 +1382,25 @@ function toggleSound() {
 }
 soundBtn.hidden = !sound.supported;
 soundBtn.addEventListener('click', toggleSound);
-// a returning visitor who had sound on gets it back at their first click or key
-let wantSound = false;
-try { wantSound = localStorage.getItem('gridloop-sound') === '1'; } catch (_) { /* off */ }
-if (wantSound) {
-  const wake = (e) => {
-    window.removeEventListener('pointerup', wake, true);
-    window.removeEventListener('keydown', wake, true);
-    if (!soundBtn.contains(e.target) && e.code !== 'KeyM') setSound(true);
-  };
-  window.addEventListener('pointerup', wake, true);
-  window.addEventListener('keydown', wake, true);
-}
+// on unless the visitor turned it off; browsers hold it back until a first click, tap or key
+let wantSound = true;
+try { wantSound = localStorage.getItem('gridloop-sound') !== '0'; } catch (_) { /* on */ }
+setSound(wantSound);
+const wakeSound = () => { if (sound.on && sound.ctx.state !== 'running') sound.ctx.resume(); };
+window.addEventListener('pointerup', wakeSound, true);
+window.addEventListener('keydown', wakeSound, true);
 document.addEventListener('visibilitychange', () => {
   if (!sound.ctx || !sound.on) return;
   if (document.hidden) sound.ctx.suspend(); else sound.ctx.resume();
 });
 
-let lastAngle = 0;
-function updateSound(dt) {
-  const rate = Math.abs(corridor.angle - lastAngle) / Math.max(dt, 0.001);
-  lastAngle = corridor.angle;
+function updateSound() {
   if (!sound.on) return;
   const open = popup.getAttribute('aria-hidden') === 'false';
   const watching = fullscreenContent.querySelector('video') || (open && popupEmbeds.querySelector('iframe'));
   const p = open && openIndex >= 0 ? projects[openIndex] : corridor.getClosestProject();
   sound.update({
     tone: toneFor(p, projects.indexOf(p)),
-    speed: rate > 20 ? 0 : Math.min(1, rate / 1.6), // teleports are silent
     quiet: watching ? 2 : open || overview.isOpen() ? 1 : 0,
   });
 }
@@ -1746,7 +1737,7 @@ function loop(now) {
   last = now;
   overview.update(dt);
   corridor.tick(dt);
-  updateSound(dt);
+  updateSound();
   gsplat.update(dt);
   updateNearProject();
   updateMinimap();

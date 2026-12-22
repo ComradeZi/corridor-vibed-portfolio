@@ -19,7 +19,7 @@ export const CARTS = {
   fire16: { name: 'Waiting on Forever, Fire16', label: 'FIRE16', color: '#22b36b' },
 };
 export const GAMES = [
-  { game: 'catch', name: 'Case Catch', label: 'CASE CATCH', color: '#59616b', note: 'A tiny game. Slide the case under every falling phone.' },
+  { game: 'snake', name: 'Snake', label: 'SNAKE', color: '#3f5f94', note: 'Like on the old phones. Left and right pick a maze, A starts and pauses.' },
   { game: 'blocks', name: 'Block Drop', label: 'BLOCK DROP', color: '#ffe14a', note: 'Fill whole rows to clear them. A turns the block, down drops it faster.' },
 ];
 

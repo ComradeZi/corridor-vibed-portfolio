@@ -295,17 +295,13 @@ function toggleSound() {
 }
 $('sound').hidden = !sound.supported;
 $('sound').addEventListener('click', toggleSound);
-let wanted = false;
-try { wanted = localStorage.getItem('street-sound') === '1'; } catch (_) { /* off */ }
-if (wanted) { // browsers only allow sound after a first tap or key
-  const wake = (e) => {
-    window.removeEventListener('pointerup', wake, true);
-    window.removeEventListener('keydown', wake, true);
-    if (!$('sound').contains(e.target) && e.code !== 'KeyM') setSound(true);
-  };
-  window.addEventListener('pointerup', wake, true);
-  window.addEventListener('keydown', wake, true);
-}
+// on unless the visitor turned it off; browsers hold it back until a first click, tap or key
+let wanted = true;
+try { wanted = localStorage.getItem('street-sound') !== '0'; } catch (_) { /* on */ }
+setSound(wanted);
+const wakeSound = () => { if (sound.on && sound.ctx.state !== 'running') sound.ctx.resume(); };
+window.addEventListener('pointerup', wakeSound, true);
+window.addEventListener('keydown', wakeSound, true);
 document.addEventListener('visibilitychange', () => {
   if (sound.ctx && sound.on) { if (document.hidden) sound.ctx.suspend(); else sound.ctx.resume(); }
 });

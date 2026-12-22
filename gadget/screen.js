@@ -2,10 +2,12 @@
 
 import { SCREENS } from './screens.js';
 import { Blocks } from './blocks.js';
+import { Snake } from './snake.js';
 
 const W = 640, H = 480;
 const FONT = '"M PLUS Rounded 1c", system-ui, sans-serif';
 const INK = '#22282f';
+const GAMES = { snake: Snake, blocks: Blocks };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const back = (t) => { t = clamp(t, 0, 1) - 1; return 1 + 2.7 * t * t * t + 1.7 * t * t; };
@@ -19,9 +21,8 @@ export class Screen {
     this.mode = 'off';
     this.at = 0;
     this.pictures = new Map();
-    this.best = 0;
-    this.bestBlocks = 0;
-    try { this.best = Number(localStorage.getItem('gadget-best')) || 0; this.bestBlocks = Number(localStorage.getItem('gadget-best-blocks')) || 0; } catch (_) { /* no record */ }
+    this.best = {};
+    try { Object.keys(GAMES).forEach((k) => { this.best[k] = Number(localStorage.getItem('gadget-best-' + k)) || 0; }); } catch (_) { /* no record */ }
   }
 
   set(mode, now) { this.mode = mode; this.at = now; this.fresh = true; }
@@ -69,7 +70,7 @@ export class Screen {
     else if (this.mode === 'project') {
       if (!this.touched && this.items.length > 1 && now - this.turned > 3800) this.turn(1, now);
       moving = this._project(now, t);
-    } else if (this.mode === 'game') { moving = true; if (this.cart.game === 'blocks') this._blocks(now); else this._game(now); } else if (this.fresh) { this.g.fillStyle = '#15191d'; this.g.fillRect(0, 0, W, H); }
+    } else if (this.mode === 'game') { moving = true; this._game(now); } else if (this.fresh) { this.g.fillStyle = '#15191d'; this.g.fillRect(0, 0, W, H); }
     const did = moving || this.fresh;
     this.fresh = false;
     return did;
@@ -165,97 +166,17 @@ export class Screen {
 
   press(key) { // true when the game used it
     if (key === 'a' && this.start()) return true;
-    if (this.mode !== 'game' || this.cart.game !== 'blocks' || !this.game.playing) return false;
-    if (key === 'left' || key === 'right') this.game.move(key === 'left' ? -1 : 1);
-    else if (key === 'a' || key === 'up') this.game.rotate();
-    else return key === 'down';
-    return true;
+    return this.mode === 'game' && this.game.press(key);
   }
 
-  _card(title, note) {
-    const g = this.g;
-    g.fillStyle = '#fff';
-    g.beginPath(); g.roundRect(90, 130, W - 180, 190, 26); g.fill();
-    g.fillStyle = INK;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = '900 58px ' + FONT;
-    g.fillText(title, W / 2, 192, W - 220);
-    g.font = '500 28px ' + FONT;
-    g.fillText(note, W / 2, 262);
-  }
-
-  /* ---------- Block Drop ---------- */
-  _blocks(now) {
-    const s = this.game, dt = this.paused ? 0 : Math.min(0.1, (now - (s.last || now)) / 1000);
-    s.last = now;
-    const event = s.step(dt, this.held || 0, this.soft);
-    if (event === 'over' && s.score > this.bestBlocks) { this.bestBlocks = s.score; try { localStorage.setItem('gadget-best-blocks', s.score); } catch (_) { /* this visit */ } }
-    if (event && this.onscore) this.onscore(event === 'clear');
-    s.draw(this.g, W, H, this.bestBlocks);
-    if (!s.playing) this._card(s.over ? s.score + ' points' : 'Block Drop', 'Press A to ' + (s.over ? 'play again' : 'start') + (this.bestBlocks ? '. Best: ' + this.bestBlocks : ''));
-  }
-
-  /* ---------- Case Catch ---------- */
-  _reset(playing) { this.game = this.cart.game === 'blocks' ? new Blocks(playing) : { playing, x: W / 2, v: 0, score: 0, miss: 0, phones: [], wait: 0.4, bits: [], last: 0, flash: 0 }; }
-
-  _phone(x, y, a, colour, cased) {
-    const g = this.g;
-    g.save();
-    g.translate(x, y);
-    g.rotate(a);
-    if (cased) { g.fillStyle = cased; g.beginPath(); g.roundRect(-26, -45, 52, 90, 13); g.fill(); }
-    g.fillStyle = colour;
-    g.beginPath(); g.roundRect(-21, -40, 42, 80, 9); g.fill();
-    g.fillStyle = '#eaf6ff';
-    g.beginPath(); g.roundRect(-17, -36, 34, 72, 6); g.fill();
-    g.fillStyle = colour;
-    g.beginPath(); g.roundRect(-8, -33, 16, 5, 3); g.fill();
-    g.restore();
-  }
+  _reset(playing) { this.game = new GAMES[this.cart.game](playing, this.game); }
 
   _game(now) {
-    const g = this.g, s = this.game, dt = this.paused ? 0 : Math.min(0.04, (now - (s.last || now)) / 1000), held = this.held || 0;
+    const s = this.game, id = this.cart.game, dt = this.paused ? 0 : Math.min(0.1, (now - (s.last || now)) / 1000);
     s.last = now;
-    g.fillStyle = s.flash > 0 ? '#ffd9d2' : '#d9f0e4';
-    g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(255,255,255,.55)';
-    for (let i = 0; i < 9; i++) g.fillRect((i * 83 + (now / 60) % 83) - 60, 0, 34, H);
-    s.flash = Math.max(0, s.flash - dt);
-    if (s.playing) {
-      s.v += (held * 620 - s.v) * Math.min(1, dt * 14);
-      s.x = clamp(s.x + s.v * dt, 50, W - 50);
-      s.wait -= dt;
-      if (s.wait < 0) {
-        s.phones.push({ x: 60 + Math.random() * (W - 120), y: -60, a: Math.random() * 6, w: (Math.random() - 0.5) * 5, v: 150 + s.score * 9 });
-        s.wait = Math.max(0.55, 1.5 - s.score * 0.045);
-      }
-      s.phones = s.phones.filter((p) => {
-        p.y += p.v * dt;
-        p.a += p.w * dt;
-        if (p.y > 372 && p.y < 420 && Math.abs(p.x - s.x) < 58) { s.score++; s.bits.push({ x: s.x, y: 370, t: 0 }); if (this.onscore) this.onscore(true); return false; }
-        if (p.y > 470) { s.miss++; s.flash = 0.25; if (this.onscore) this.onscore(false); return false; }
-        return true;
-      });
-      if (s.miss >= 3) {
-        s.playing = false;
-        s.over = true;
-        if (s.score > this.best) { this.best = s.score; try { localStorage.setItem('gadget-best', this.best); } catch (_) { /* this visit */ } }
-      }
-    }
-    s.phones.forEach((p) => this._phone(p.x, p.y, p.a, '#3a434d'));
-    s.bits = s.bits.filter((b) => { b.t += dt; this._phone(b.x, b.y - b.t * 260, 0, '#3a434d', '#ff5fa8'); return b.t < 0.5; });
-    g.lineWidth = 11; // the case
-    g.lineCap = g.lineJoin = 'round';
-    g.strokeStyle = '#ff5fa8';
-    g.beginPath(); g.moveTo(s.x - 52, 376); g.lineTo(s.x - 46, 424); g.quadraticCurveTo(s.x - 44, 436, s.x - 32, 436); g.lineTo(s.x + 32, 436); g.quadraticCurveTo(s.x + 44, 436, s.x + 46, 424); g.lineTo(s.x + 52, 376); g.stroke();
-    g.fillStyle = INK;
-    g.textBaseline = 'middle';
-    g.textAlign = 'left';
-    g.font = '900 40px ' + FONT;
-    g.fillText(String(s.score), 24, 38);
-    for (let i = 0; i < 3; i++) { g.globalAlpha = i < 3 - s.miss ? 1 : 0.2; g.beginPath(); g.roundRect(W - 40 - i * 30, 20, 19, 34, 5); g.fill(); }
-    g.globalAlpha = 1;
-    if (!s.playing) this._card(s.over ? s.score + (s.score === 1 ? ' phone saved' : ' phones saved') : 'Case Catch', 'Press A to ' + (s.over ? 'play again' : 'start') + (this.best ? '. Best: ' + this.best : ''));
+    const event = s.step(dt, this.held || 0, this.soft);
+    if (event === 'over' && s.score > (this.best[id] || 0)) { this.best[id] = s.score; try { localStorage.setItem('gadget-best-' + id, s.score); } catch (_) { /* this visit */ } }
+    if (event && this.onscore) this.onscore(event !== 'over');
+    s.draw(this.g, W, H, this.best[id] || 0);
   }
 }

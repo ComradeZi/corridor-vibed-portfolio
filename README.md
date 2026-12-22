@@ -169,10 +169,12 @@ that matches nothing is not shown. **WHEEL** opens the older scroll-wheel list.
 
 ## Sound
 
-Off until the visitor turns it on (button or `M`), then remembered. Everything is
-generated in the browser by `js/sound.js`. Each project's mood is `world.sound`:
-bright, dark, space, disco, retro, warm, glass, paper or night. Music dips while a
-project page is open and stops while a video plays.
+On by default, though browsers keep it silent until the first click, tap or key.
+The button or `M` turns it off, and that is remembered. Everything is
+generated in the browser by `js/sound.js`. One tune plays throughout; `world.sound`
+picks the lead instrument and drum level for each project: bright, dark, space,
+disco, retro, warm, glass, paper or night. Music dips while a project page is open
+and stops while a video plays.
 
 ## Playable avatar
 

@@ -452,11 +452,15 @@ export class Device {
           p.fillStyle = colour;
           cells.forEach(([x, y]) => { p.beginPath(); p.roundRect(9 + x * 49, 78 + y * 49, 46, 46, 10); p.fill(); });
         });
+      } else if (c.game === 'snake') {
+        p.fillStyle = '#a9c23f'; p.fillRect(0, 66, 312, 218);
+        p.strokeStyle = '#1f2a12'; p.lineWidth = 26; p.lineJoin = 'miter'; p.lineCap = 'butt';
+        p.beginPath(); p.moveTo(40, 246); p.lineTo(40, 190); p.lineTo(130, 190); p.lineTo(130, 118); p.lineTo(214, 118); p.stroke();
+        p.fillStyle = '#1f2a12'; p.fillRect(200, 96, 44, 44);
+        p.fillStyle = '#a9c23f'; p.fillRect(222, 106, 11, 11);
+        p.fillStyle = '#1f2a12'; [[262, 204], [244, 222], [280, 222], [262, 240]].forEach(([x, y]) => p.fillRect(x - 9, y - 9, 18, 18));
       } else {
-        p.fillStyle = '#d9f0e4'; p.fillRect(0, 66, 312, 218);
-        p.strokeStyle = '#ff5fa8'; p.lineWidth = 16; p.lineCap = p.lineJoin = 'round';
-        p.beginPath(); p.moveTo(86, 178); p.lineTo(98, 246); p.lineTo(214, 246); p.lineTo(226, 178); p.stroke();
-        p.fillStyle = '#3a434d'; p.translate(156, 150); p.rotate(0.4); p.beginPath(); p.roundRect(-32, -60, 64, 120, 14); p.fill(); p.fillStyle = '#eaf6ff'; p.beginPath(); p.roundRect(-25, -52, 50, 104, 9); p.fill(); p.setTransform(1, 0, 0, 1, 0, 0);
+        p.fillStyle = '#e8edf0'; p.fillRect(0, 66, 312, 218);
       }
       p.fillStyle = '#22282f';
       p.textAlign = 'center';

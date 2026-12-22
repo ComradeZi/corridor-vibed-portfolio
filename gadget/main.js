@@ -31,7 +31,14 @@ const carts = projects.map((p, i) => { const items = mediaOf(p); return { ...car
 GAMES.forEach((g) => carts.push({ ...g, items: [] }));
 
 /* ---------------------------------- sound -------------------------------- */
-const audio = { on: false, ctx: null };
+const audio = { on: store.get('gadget-sound') !== '0', ctx: null };
+function wakeAudio() { // browsers only allow sound from a first click, tap or key
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!audio.on || !Ctx) return;
+  audio.ctx = audio.ctx || new Ctx();
+  if (audio.ctx.state !== 'running') audio.ctx.resume();
+}
+['pointerdown', 'pointerup', 'keydown'].forEach((n) => window.addEventListener(n, wakeAudio, true));
 function note(f, at = 0, { type = 'square', gain = 0.05, len = 0.08, to = f } = {}) {
   if (!audio.on || !audio.ctx) return;
   const t = audio.ctx.currentTime + at, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
@@ -56,9 +63,9 @@ const play = {
 const buzz = (ms) => { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(ms); };
 function toggleSound() {
   audio.on = !audio.on;
+  store.set('gadget-sound', audio.on ? '1' : '0');
   if (audio.on) {
-    audio.ctx = audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
-    audio.ctx.resume();
+    wakeAudio();
     play.boot();
     device.beat = true;
     setTimeout(() => { device.beat = false; }, 600);
@@ -165,6 +172,7 @@ function act(part, down) {
 $('cap-open').addEventListener('click', () => { const c = carts[current]; if (!c) return; if (c.game) { screen.start(); device.wake(400); } else go(idOf(c.project, current)); });
 
 let grab = null;
+const DIRS = ['up', 'down', 'left', 'right'];
 const view = $('view');
 view.addEventListener('pointerdown', (e) => {
   if (e.button || !device || grab) return;
@@ -182,6 +190,11 @@ view.addEventListener('pointermove', (e) => {
     device.wake(700);
     const h = device.pick(e.clientX, e.clientY);
     view.style.cursor = !h ? '' : h.part === 'body' ? 'grab' : 'pointer';
+    return;
+  }
+  if (grab.id === e.pointerId && DIRS.includes(grab.part) && carts[current] && carts[current].game === 'snake') { // a thumb can roll round the pad
+    const h = device.pick(e.clientX, e.clientY);
+    if (h && h.part !== grab.part && DIRS.includes(h.part)) { act(grab.part, false); grab.part = h.part; if (screen.game.playing) act(h.part, true); }
     return;
   }
   if (grab.id !== e.pointerId || (grab.part !== 'body' && grab.part !== 'screen')) return;
