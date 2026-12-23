@@ -65,6 +65,22 @@ export function drawLabel(game, art, width) {
   g.fillRect(0, 0, w, h);
   return c;
 }
+export function drawFront(game, width) { // the whole cartridge, flat, for the All Work page
+  const k = width / 28, c = canvas(width, 22.9 * k), g = c.getContext('2d'), body = new Path2D('M4 27v-4l-2-1V9q0-2 2-2.600Q16 2 28 6.400 30 7 30 9v13l-2 1v4z'), lw = (28 * LW) / CW, lh = (lw * LH) / LW, x = 16 - lw / 2, y = 15 - lh / 2;
+  g.scale(k, k);
+  g.translate(-2, -4.15);
+  g.clip(body);
+  g.fillStyle = game.shell;
+  g.fill(body);
+  g.lineWidth = 0.7;
+  g.strokeStyle = 'rgba(0,0,0,.28)'; g.stroke(body);
+  g.translate(0, 0.35); g.lineWidth = 0.3; g.strokeStyle = 'rgba(255,255,255,.4)'; g.stroke(body); g.translate(0, -0.35);
+  g.fillStyle = 'rgba(0,0,0,.62)';
+  g.beginPath(); g.roundRect(x - 0.35, y - 0.35, lw + 0.7, lh + 0.7, 1); g.fill();
+  g.beginPath(); g.roundRect(x, y, lw, lh, 0.7); g.clip();
+  g.drawImage(drawLabel(game, game.art, 640), x, y, lw, lh);
+  return c;
+}
 function drawSpine(game, height) {
   const h = height, w = Math.round((height * SW) / SH), c = canvas(w, h), g = c.getContext('2d'), s = game.set;
   g.fillStyle = s.edge;

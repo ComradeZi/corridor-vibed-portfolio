@@ -35,7 +35,7 @@ export const GAMES = {
 };
 
 // one extra cartridge, for the About page
-export const ABOUT_GAME = { id: 'about', name: 'About Barton', logo: ['Barton', 'Ting'], shell: '#8d9196', wall: '#e9e2d0', page: '#ece7da', text: '#1a1a1d', paper: '#e5341f',
+export const ABOUT_GAME = { id: 'about', name: 'About Me', logo: ['Barton', 'Ting'], shell: '#8d9196', wall: '#e9e2d0', page: '#ece7da', text: '#1a1a1d', paper: '#e5341f',
   set: { x: 0.5, y: 0.5, size: 0.22, tilt: -5, fill: ['#ffffff', '#ffe9b0'], edge: '#1a1a1d' } };
 
 const SPARE = [['#c9414f', '#a6d8c4'], ['#3d8f6c', '#ffd98a'], ['#d9a441', '#9fb8f0'], ['#4a6fd1', '#ffb29a']];

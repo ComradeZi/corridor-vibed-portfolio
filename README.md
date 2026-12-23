@@ -144,7 +144,7 @@ Add these to the end of the address to go straight to something:
 | Link | Goes to |
 | --- | --- |
 | `#murakami` | A project, using its `id` |
-| `#all` | The overview of all projects |
+| `#all` | The overview of all projects (`#work` in Street and Console) |
 | `#about` | About and contact |
 | `#intro` | The full opening sequence again |
 

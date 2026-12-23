@@ -21,6 +21,7 @@
   <header class="top">
     <h1>Barton Ting</h1>
     <nav aria-label="Main">
+      <button type="button" id="open-board">All Work</button>
       <button type="button" id="open-about">About</button>
       <button type="button" class="js-music">Music on</button>
     </nav>
@@ -31,7 +32,6 @@
     <p><span id="cap-note"></span><small id="cap-hint">Drag it down to the console, or press Play</small></p>
     <button class="key" type="button" id="cap-play">Play</button>
   </section>
-  <div class="filters" id="filters" role="group" aria-label="Filter the work"></div>
 </main>
 <canvas id="view" aria-hidden="true"></canvas>
 
@@ -45,6 +45,15 @@
   <button class="key" type="button" id="next">Next</button>
   <button class="key js-music" type="button">Music on</button>
 </div>
+
+<dialog class="board" id="board" aria-labelledby="board-title">
+  <header class="board__head">
+    <h2 id="board-title" tabindex="-1" autofocus>All Work</h2>
+    <button class="key" type="button" id="board-close">Close</button>
+  </header>
+  <div class="filters" id="filters" role="group" aria-label="Filter the work"></div>
+  <ul class="board__list" id="list"></ul>
+</dialog>
 
 <dialog class="big" id="big" aria-label="Full-size picture">
   <div class="big__stage" id="big-stage"></div>

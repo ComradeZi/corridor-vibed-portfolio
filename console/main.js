@@ -3,7 +3,7 @@
 import { Stage } from './stage.js';
 import { PICS, ART } from './pics.js';
 import { gameFor, ABOUT_GAME } from './games.js';
-import { drawLabel } from './cart.js';
+import { drawLabel, drawFront } from './cart.js';
 import { Music } from './music.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +28,7 @@ function el(tag, cls, text) {
 function button(cls, text, fn) { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
 
 const games = projects.map((p, i) => ({ ...gameFor(p, i), id: p.id || 'p' + i, project: p, items: mediaOf(p), note: [p.client, p.year].filter(Boolean).join(', ') }));
-games.push({ ...ABOUT_GAME, items: [], note: about.role || '' });
+games.push({ ...ABOUT_GAME, items: [], note: ABOUT_GAME.name });
 const N = games.length;
 
 /* ---------------------------------- sound -------------------------------- */
@@ -122,8 +122,7 @@ let stage;
 try { stage = new Stage($('view'), games, !coarse); } catch (e) { html.classList.add('no-3d'); }
 let state = 'shelf'; // shelf, hold, busy or tv
 let shown = '';      // id of the game on the TV
-let filter = null, front = -1;
-const ok = (i) => !filter || (games[i].project && matches(games[i].project, filter));
+let front = -1;
 
 function tubeBox() { // where the TV picture goes once we are close to it
   const W = html.clientWidth, H = window.innerHeight, m = W < 700 ? 8 : 14, bar = H < 480 ? 56 : 72, h = H - m - bar, w = Math.min(W - 2 * m, h * 1.5);
@@ -137,7 +136,7 @@ function resize() {
 }
 
 /* the sliding titles */
-const titles = games.map((g, i) => { const b = button('', g.name, () => { if (Math.round(stage.to) === stage.slotOf(i) && ok(i)) load(); else bring(i); }); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) bring(i); }); $('rail').append(b); return b; });
+const titles = games.map((g, i) => { const b = button('', g.name, () => { if (Math.round(stage.to) === stage.slotOf(i)) load(); else bring(i); }); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) bring(i); }); $('rail').append(b); return b; });
 let sizes = null;
 function rail(p) {
   if (!sizes) sizes = titles.map((b) => b.offsetWidth);
@@ -150,7 +149,7 @@ function rail(p) {
     used.add(i);
     const near = Math.max(0, 1 - Math.abs(s - p)), b = titles[i];
     b.style.transform = 'translate(' + (x.get(s) - shift - sizes[i] / 2).toFixed(1) + 'px,0)';
-    b.style.opacity = ok(i) ? (0.34 + 0.66 * near).toFixed(3) : 0.12;
+    b.style.opacity = (0.34 + 0.66 * near).toFixed(3);
   }
 }
 function facing() { // tell the page which cartridge is at the front
@@ -167,7 +166,7 @@ function facing() { // tell the page which cartridge is at the front
 }
 function heading(s) { stage.to = s; facing(); stage.wake(600); }
 const bring = (i) => heading(stage.slotOf(i));
-function step(d) { let s = Math.round(stage.to) + d; for (let k = 0; k < N && !ok(mod(s, N)); k++) s += d; heading(s); }
+const step = (d) => heading(Math.round(stage.to) + d);
 
 /* pushing, picking and dropping */
 let grab = null, wheelT;
@@ -190,7 +189,7 @@ area.addEventListener('pointermove', (e) => {
   if (grab.id !== e.pointerId) return;
   const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
   if (!grab.mode && Math.hypot(dx, dy) > 9) {
-    if (Math.abs(dy) > Math.abs(dx) * 1.1 && grab.slot != null && ok(mod(grab.slot, N))) { // off the shelf
+    if (Math.abs(dy) > Math.abs(dx) * 1.1 && grab.slot != null) { // off the shelf
       grab.mode = 'hold';
       state = 'hold';
       stage.hover = null;
@@ -217,12 +216,11 @@ function drop(e) {
   grab = null;
   area.classList.remove('is-held');
   stage.held = false;
-  if (g.mode === 'slide') heading(stage.nearest(stage.to - (g.v / (stage.size * 0.62)) * 5, ok));
+  if (g.mode === 'slide') heading(stage.nearest(stage.to - (g.v / (stage.size * 0.62)) * 5));
   else if (g.mode === 'hold') {
     if (e.type === 'pointerup' && e.clientY > innerHeight * 0.56) load(true);
     else { state = 'busy'; stage.play('back').then(() => { state = 'shelf'; }); }
   } else if (e.type === 'pointerup' && g.slot != null) {
-    if (!ok(mod(g.slot, N))) return;
     if (g.slot === Math.round(stage.to)) load(); else heading(g.slot);
   }
 }
@@ -231,23 +229,24 @@ area.addEventListener('pointercancel', drop);
 area.addEventListener('pointerleave', () => { if (stage && stage.hover != null) { stage.hover = null; stage.wake(400); } });
 window.addEventListener('pointermove', (e) => { if (stage && e.pointerType === 'mouse' && state === 'shelf') { stage.mouse = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]; stage.wake(300); } });
 $('home').addEventListener('wheel', (e) => { // either wheel direction walks along the shelf
-  if (!stage || state !== 'shelf' || e.target.closest('.filters')) return;
+  if (!stage || state !== 'shelf') return;
   e.preventDefault();
   const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
   stage.to += (e.deltaMode ? d * 30 : d) / 260;
   facing();
   stage.wake(300);
   clearTimeout(wheelT);
-  wheelT = setTimeout(() => { if (state === 'shelf' && !grab) heading(stage.nearest(stage.to, ok)); }, 130);
+  wheelT = setTimeout(() => { if (state === 'shelf' && !grab) heading(stage.nearest(stage.to)); }, 130);
 }, { passive: false });
 $('cap-play').addEventListener('click', () => load());
-$('open-about').addEventListener('click', () => { if (stage) { setFilter(null); bring(N - 1); setTimeout(() => load(), 420); } else go('about'); });
+$('open-about').addEventListener('click', () => { if (stage) { bring(N - 1); setTimeout(() => load(), 420); } else go('about'); });
 window.addEventListener('pointerdown', () => { if (state === 'busy' && stage) stage.speed = 2.6; }, true); // click to hurry things along
 
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if ($('big').open) { if (e.key === 'ArrowLeft') turn(at - 1); if (e.key === 'ArrowRight') turn(at + 1); return; }
   if (e.key === 'm' || e.key === 'M') { const on = !(audio.on || music.on); return setSound(on, on); }
+  if (onBoard) return;
   if (state === 'tv') {
     if (e.key === 'Escape') close();
     else if (e.key === 'ArrowLeft') channel(-1);
@@ -262,25 +261,57 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-/* --------------------------------- filters ------------------------------- */
+/* --------------------------------- all work ------------------------------ */
 function matches(p, f) {
   return (p.tags || []).some((t) => (f.tags || []).some((q) => q.toLowerCase() === t.toLowerCase()))
     || new RegExp('(^|[^a-z0-9])' + f.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])', 'i').test(p.category || '');
 }
-const tabs = [null, ...(window.FILTERS || []).filter((f) => projects.some((p) => matches(p, f)))].map((f) => {
-  const b = button('', !f ? 'Everything' : f.label.length < 4 ? f.label : f.label[0] + f.label.slice(1).toLowerCase(), () => setFilter(f));
-  $('filters').append(b);
-  return { b, f };
+let onBoard = false, boardPushed = false;
+const board = $('board');
+const cards = projects.map((p, i) => {
+  const g = games[i], li = el('li'), b = button('game', null, () => pick(i));
+  b.append(el('strong', '', g.name), el('span', '', [p.category, p.year].filter(Boolean).join(', ')));
+  li.append(b);
+  $('list').append(li);
+  return b;
 });
-function setFilter(f) {
-  filter = f;
-  tabs.forEach((t) => t.b.setAttribute('aria-pressed', String(t.f === f)));
-  if (!stage) return;
-  let n = 0;
-  games.forEach((g, i) => { const to = ok(i) ? 0 : 1; if (stage.flipTo[i] !== to) setTimeout(() => { stage.flipTo[i] = to; stage.wake(900); }, n++ * 45); });
-  heading(stage.nearest(stage.to, ok));
+[null, ...(window.FILTERS || []).filter((f) => projects.some((p) => matches(p, f)))].forEach((f) => {
+  const b = button('', !f ? 'Everything' : f.label.length < 4 ? f.label : f.label[0] + f.label.slice(1).toLowerCase(), () => {
+    $('filters').querySelectorAll('button').forEach((q) => q.setAttribute('aria-pressed', String(q === b)));
+    cards.forEach((c, i) => { c.parentNode.hidden = !!f && !matches(projects[i], f); });
+    board.scrollTop = 0;
+    cues.tick();
+  });
+  b.setAttribute('aria-pressed', String(!f));
+  $('filters').append(b);
+});
+function openBoard() {
+  if (onBoard) return;
+  onBoard = true;
+  board.style.setProperty('--c', games[Math.max(front, 0)].wall);
+  document.title = 'All Work, Barton Ting';
+  board.showModal();
+  picturesReady.then(() => cards.forEach((b, i) => { if (!b.querySelector('canvas')) b.prepend(drawFront(games[i], 520)); }));
 }
-setFilter(null);
+function hideBoard() { if (!onBoard) return; onBoard = false; board.close(); document.title = 'Barton Ting, multimedia designer in Hong Kong'; }
+function closeBoard() {
+  if (!onBoard) return;
+  if (boardPushed) { boardPushed = false; history.back(); } else { history.replaceState(null, '', bare()); hideBoard(); }
+}
+async function pick(i) { // back to the shelf with that cartridge in front, then play it
+  if (!onBoard) return;
+  for (let k = 0; stage && state !== 'shelf' && k < 400; k++) { stage.speed = 3; await new Promise(requestAnimationFrame); } // the last game may still be ejecting
+  if (!onBoard) return;
+  hideBoard();
+  if (!stage) return go(games[i].id);
+  bring(i);
+  stage.p = stage.to;
+  setTimeout(() => { if (state === 'shelf' && !onBoard && front === i) load(); }, 350);
+}
+$('open-board').addEventListener('click', () => { if (state !== 'shelf') return; history.pushState(null, '', bare() + '#work'); boardPushed = true; openBoard(); });
+$('board-close').addEventListener('click', closeBoard);
+board.addEventListener('cancel', (e) => { e.preventDefault(); closeBoard(); });
+board.addEventListener('close', () => { if (onBoard) { onBoard = false; boardPushed = false; history.replaceState(null, '', bare()); } }); // some browsers close it on a second Escape
 
 /* ------------------------------ the TV page ------------------------------ */
 const seen = new IntersectionObserver((list) => list.forEach(({ target, isIntersecting }) => { const v = target.querySelector('video'); if (v) { if (isIntersecting) v.play().catch(() => {}); else v.pause(); } }), { rootMargin: '10% 0px' });
@@ -373,6 +404,7 @@ function clearPage() { seen.disconnect(); $('page').querySelectorAll('video').fo
 let pushed = false, tuning = 0;
 const read = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (_) { return ''; } };
 const find = (id) => games.findIndex((g) => g.id === id);
+const isWork = () => /^(work|all)$/.test(read());
 const bare = () => location.pathname + location.search;
 
 function air(i) { // the page takes over from the 3D picture
@@ -450,14 +482,20 @@ async function retune(i) { // change channel without going back to the shelf
   $('tube').classList.remove('is-tuning');
   if (state === 'tv') air(i);
 }
-function channel(d) { if (state !== 'tv') return; if (filter) setFilter(null); const i = mod(find(shown) + d, N); shown = games[i].id; history.replaceState(null, '', bare() + '#' + shown); retune(i); }
+function channel(d) { if (state !== 'tv') return; const i = mod(find(shown) + d, N); shown = games[i].id; history.replaceState(null, '', bare() + '#' + shown); retune(i); }
 $('prev').addEventListener('click', () => channel(-1));
 $('next').addEventListener('click', () => channel(1));
 function go(id) { const i = find(id); if (i < 0) return; history.pushState(null, '', bare() + '#' + id); pushed = true; air(i); }
 
 window.addEventListener('popstate', () => {
   const i = find(read());
-  if (i < 0) { pushed = false; if (state === 'tv') off(); return; }
+  if (i < 0) {
+    pushed = false;
+    if (state === 'tv') off();
+    if (isWork()) openBoard(); else { boardPushed = false; hideBoard(); }
+    return;
+  }
+  hideBoard();
   if (state === 'tv') { if (games[i].id !== shown) { shown = games[i].id; retune(i); } } else if (state === 'shelf') { if (stage) { bring(i); stage.p = stage.to; stage.instant(stage.to); } air(i); }
 });
 
@@ -529,3 +567,4 @@ if (stage) {
   picturesReady.then(() => games.forEach((g) => { const b = button('', null, () => go(g.id)); b.setAttribute('aria-label', g.name); g.face = drawLabel(g, g.art, 640); b.append(g.face); area.append(b); }));
   if (first >= 0) air(first);
 }
+if (isWork()) openBoard();
