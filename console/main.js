@@ -1,0 +1,523 @@
+/* Barton Ting's game shelf: picking cartridges, the TV page, sound and links. */
+
+import { Stage } from './stage.js';
+import { PICS, ART } from './pics.js';
+import { gameFor, ABOUT_GAME } from './games.js';
+import { drawLabel } from './cart.js';
+import { Music } from './music.js';
+
+const $ = (id) => document.getElementById(id);
+const html = document.documentElement;
+const projects = Array.isArray(window.PROJECTS) ? window.PROJECTS : [];
+const about = window.ABOUT || {};
+const coarse = matchMedia('(pointer: coarse)').matches;
+const mod = (a, n) => ((a % n) + n) % n;
+const isVideo = (s) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(s);
+const urlOf = (s) => (/^(https?:|data:|\/)/.test(s) ? s : '../' + s); // projects.js lives one folder up
+const ratioOf = (s) => (PICS[s] ? PICS[s][1] : 1.5);
+const small = (s) => (PICS[s] ? 'pics/' + PICS[s][0] : '');
+const mediaOf = (p) => [...new Set([p.hero, ...(p.gallery || []), p.media].map((g) => (g && g.src) || g).filter(Boolean))];
+const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* this visit only */ } } };
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function button(cls, text, fn) { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+
+const games = projects.map((p, i) => ({ ...gameFor(p, i), id: p.id || 'p' + i, project: p, items: mediaOf(p), note: [p.client, p.year].filter(Boolean).join(', ') }));
+games.push({ ...ABOUT_GAME, items: [], note: about.role || '' });
+const N = games.length;
+
+/* ---------------------------------- sound -------------------------------- */
+const audio = { on: true, ctx: null };
+const music = { on: store.get('console-music') !== '0', band: null, mood: 'shelf' };
+const MOODS = { shelf: [0.7, 6200, 1.6], load: [0.2, 1600, 0.5], tv: [0.38, 1500, 2], quiet: [0, 1200, 0.5] }; // loudness, brightness, seconds
+function wakeAudio() { // browsers only allow sound from a first click, tap or key
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!(audio.on || music.on) || !Ctx) return;
+  audio.ctx = audio.ctx || new Ctx();
+  if (audio.ctx.state === 'running') band(); else audio.ctx.resume().then(band, () => {});
+}
+function band() { // start, stop or fade the music to fit what is on screen
+  if (!audio.ctx || audio.ctx.state !== 'running') return;
+  if (music.on && !music.band) music.band = new Music(audio.ctx, audio.ctx.destination);
+  const m = music.band, on = music.on && music.mood !== 'quiet';
+  if (!m) return;
+  clearTimeout(music.rest);
+  m.mood(...(on ? MOODS[music.mood] : MOODS.quiet));
+  if (on) m.start(); else music.rest = setTimeout(() => m.stop(), 900);
+}
+function setMood(name) { if (music.mood !== name) { music.mood = name; band(); } }
+document.addEventListener('visibilitychange', () => { if (!audio.ctx) return; if (document.hidden) audio.ctx.suspend(); else if (audio.on || music.on) audio.ctx.resume().then(band, () => {}); });
+['pointerdown', 'pointerup', 'keydown'].forEach((n) => window.addEventListener(n, wakeAudio, true));
+const live = () => audio.on && audio.ctx && audio.ctx.state === 'running';
+function note(f, at = 0, { type = 'triangle', gain = 0.1, len = 0.1, to = f } = {}) {
+  if (!live()) return;
+  const t = audio.ctx.currentTime + at, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(audio.ctx.destination);
+  o.start(t);
+  o.stop(t + len + 0.02);
+}
+let hiss;
+function rush(at, len, gain, from, to = from, q = 0.8) { // filtered noise: air, plastic and TV snow
+  if (!live()) return;
+  const x = audio.ctx, t = x.currentTime + at;
+  if (!hiss) { hiss = x.createBuffer(1, x.sampleRate, x.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain();
+  s.buffer = hiss; s.loop = true;
+  f.type = 'bandpass'; f.Q.value = q;
+  f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(x.destination);
+  s.start(t); s.stop(t + len);
+}
+const buzz = (ms) => { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(ms); };
+const cues = {
+  tick: () => rush(0, 0.035, 0.09, 2600, 1200, 2),
+  lift: () => { rush(0, 0.09, 0.12, 900, 2200, 1); note(240, 0, { gain: 0.05, len: 0.07, to: 420 }); },
+  land: () => { rush(0, 0.07, 0.25, 700, 300, 1); note(150, 0, { gain: 0.16, len: 0.08, to: 80 }); },
+  whoosh: () => rush(0, 0.75, 0.1, 350, 1500, 0.7),
+  slam: () => { note(120, 0, { gain: 0.5, len: 0.2, to: 42 }); rush(0, 0.09, 0.5, 1500, 400, 0.8); rush(0.045, 0.05, 0.22, 3400, 2400, 2); buzz(35); },
+  power: () => { rush(0, 0.03, 0.4, 3200, 2000, 3); note(1500, 0, { type: 'square', gain: 0.04, len: 0.02, to: 500 }); },
+  static: () => { rush(0, 0.5, 0.13, 5000, 3500, 0.3); note(15600, 0, { type: 'sine', gain: 0.008, len: 0.9 }); note(70, 0, { gain: 0.25, len: 0.25, to: 50 }); },
+  jingle: () => [587, 740, 880, 1319, 1175].forEach((f, i) => { note(f, i * 0.09, { gain: 0.1, len: i === 4 ? 0.7 : 0.16 }); note(f / 2, i * 0.09, { type: 'square', gain: 0.018, len: i === 4 ? 0.5 : 0.12 }); }),
+  tune: () => rush(0, 0.22, 0.12, 4200, 2600, 0.3),
+  off: () => { rush(0, 0.03, 0.4, 3000, 1800, 3); note(900, 0, { type: 'sine', gain: 0.05, len: 0.3, to: 60 }); },
+  pop: () => { note(130, 0, { gain: 0.3, len: 0.13, to: 330 }); rush(0, 0.06, 0.3, 1200, 2600, 1); buzz(20); },
+};
+function soundText() {
+  document.querySelectorAll('.js-music').forEach((b) => { b.textContent = music.on ? 'Music on' : 'Music off'; });
+}
+function setSound(effects, tunes) {
+  const more = effects && !audio.on;
+  audio.on = effects; music.on = tunes;
+  store.set('console-music', tunes ? '1' : '0');
+  wakeAudio();
+  band();
+  if (more) setTimeout(cues.pop, 60);
+  soundText();
+}
+document.querySelectorAll('.js-music').forEach((b) => b.addEventListener('click', () => setSound(audio.on, !music.on)));
+soundText();
+
+/* ---------------------------------- stage -------------------------------- */
+await Promise.all(['40px "Dela Gothic One"', '500 20px "Familjen Grotesk"'].map((f) => document.fonts.load(f, 'BARTON'))).catch(() => {});
+let stage;
+try { stage = new Stage($('view'), games, !coarse); } catch (e) { html.classList.add('no-3d'); }
+let state = 'shelf'; // shelf, hold, busy or tv
+let shown = '';      // id of the game on the TV
+let filter = null, front = -1;
+const ok = (i) => !filter || (games[i].project && matches(games[i].project, filter));
+
+function tubeBox() { // where the TV picture goes once we are close to it
+  const W = html.clientWidth, H = window.innerHeight, m = W < 700 ? 8 : 14, bar = H < 480 ? 56 : 72, h = H - m - bar, w = Math.min(W - 2 * m, h * 1.5);
+  return { left: (W - w) / 2, top: m, width: w, height: h };
+}
+function resize() {
+  const t = tubeBox(), s = html.style;
+  s.setProperty('--tx', t.left + 'px'); s.setProperty('--ty', t.top + 'px'); s.setProperty('--tw', t.width + 'px'); s.setProperty('--th', t.height + 'px'); s.setProperty('--tr', Math.min(t.width, t.height) * 0.05);
+  if (stage) stage.resize(t);
+  sizes = null;
+}
+
+/* the sliding titles */
+const titles = games.map((g, i) => { const b = button('', g.name, () => { if (Math.round(stage.to) === stage.slotOf(i) && ok(i)) load(); else bring(i); }); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) bring(i); }); $('rail').append(b); return b; });
+let sizes = null;
+function rail(p) {
+  if (!sizes) sizes = titles.map((b) => b.offsetWidth);
+  const gap = Math.max(26, innerWidth * 0.032), c = Math.floor(p), f = p - c, half = N >> 1, x = new Map([[c, 0]]);
+  for (let k = 1; k <= half + 1; k++) { x.set(c + k, x.get(c + k - 1) + (sizes[mod(c + k - 1, N)] + sizes[mod(c + k, N)]) / 2 + gap); x.set(c - k, x.get(c - k + 1) - (sizes[mod(c - k + 1, N)] + sizes[mod(c - k, N)]) / 2 - gap); }
+  const shift = x.get(c + 1) * f, used = new Set();
+  for (let k = 0; k <= half + 1; k++) for (const s of k ? [c + k, c - k] : [c]) {
+    const i = mod(s, N);
+    if (used.has(i)) continue;
+    used.add(i);
+    const near = Math.max(0, 1 - Math.abs(s - p)), b = titles[i];
+    b.style.transform = 'translate(' + (x.get(s) - shift - sizes[i] / 2).toFixed(1) + 'px,0)';
+    b.style.opacity = ok(i) ? (0.34 + 0.66 * near).toFixed(3) : 0.12;
+  }
+}
+function facing() { // tell the page which cartridge is at the front
+  const i = mod(Math.round(stage.to), N);
+  if (i === front) return;
+  if (front >= 0) cues.tick();
+  front = i;
+  const g = games[i];
+  $('cap-note').textContent = g.note;
+  $('cap-play').setAttribute('aria-label', 'Play ' + g.name);
+  titles.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  stage.wallTo.set(g.wall);
+  stage.wake(400);
+}
+function heading(s) { stage.to = s; facing(); stage.wake(600); }
+const bring = (i) => heading(stage.slotOf(i));
+function step(d) { let s = Math.round(stage.to) + d; for (let k = 0; k < N && !ok(mod(s, N)); k++) s += d; heading(s); }
+
+/* pushing, picking and dropping */
+let grab = null, wheelT;
+const area = $('shelf');
+const local = (e) => [e.clientX, e.clientY];
+area.addEventListener('pointerdown', (e) => {
+  if (!stage || e.button || grab || state !== 'shelf') return;
+  area.setPointerCapture(e.pointerId);
+  grab = { id: e.pointerId, x: e.clientX, y: e.clientY, from: stage.to, slot: stage.at(...local(e)), mode: '', v: 0, last: e.clientX };
+});
+area.addEventListener('pointermove', (e) => {
+  if (!stage) return;
+  if (!grab) {
+    if (e.pointerType !== 'mouse' || state !== 'shelf') return;
+    const s = stage.at(...local(e));
+    if (s !== stage.hover) { stage.hover = s; stage.wake(400); }
+    area.style.cursor = s == null ? '' : 'pointer';
+    return;
+  }
+  if (grab.id !== e.pointerId) return;
+  const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+  if (!grab.mode && Math.hypot(dx, dy) > 9) {
+    if (Math.abs(dy) > Math.abs(dx) * 1.1 && grab.slot != null && ok(mod(grab.slot, N))) { // off the shelf
+      grab.mode = 'hold';
+      state = 'hold';
+      stage.hover = null;
+      heading(grab.slot);
+      stage.take(grab.slot);
+      stage.at2 = local(e);
+      stage.play('hold');
+      cues.lift();
+      buzz(10);
+    } else { grab.mode = 'slide'; stage.held = true; }
+    area.classList.add('is-held');
+  }
+  if (grab.mode === 'slide') {
+    grab.v = grab.v * 0.6 + (e.clientX - grab.last) * 0.4;
+    grab.last = e.clientX;
+    stage.to = grab.from - dx / (stage.size * 0.62);
+    facing();
+    stage.wake(200);
+  } else if (grab.mode === 'hold') stage.at2 = local(e);
+});
+function drop(e) {
+  if (!grab || grab.id !== e.pointerId) return;
+  const g = grab;
+  grab = null;
+  area.classList.remove('is-held');
+  stage.held = false;
+  if (g.mode === 'slide') heading(stage.nearest(stage.to - (g.v / (stage.size * 0.62)) * 5, ok));
+  else if (g.mode === 'hold') {
+    if (e.type === 'pointerup' && e.clientY > innerHeight * 0.56) load(true);
+    else { state = 'busy'; stage.play('back').then(() => { state = 'shelf'; }); }
+  } else if (e.type === 'pointerup' && g.slot != null) {
+    if (!ok(mod(g.slot, N))) return;
+    if (g.slot === Math.round(stage.to)) load(); else heading(g.slot);
+  }
+}
+area.addEventListener('pointerup', drop);
+area.addEventListener('pointercancel', drop);
+area.addEventListener('pointerleave', () => { if (stage && stage.hover != null) { stage.hover = null; stage.wake(400); } });
+window.addEventListener('pointermove', (e) => { if (stage && e.pointerType === 'mouse' && state === 'shelf') { stage.mouse = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]; stage.wake(300); } });
+$('home').addEventListener('wheel', (e) => { // either wheel direction walks along the shelf
+  if (!stage || state !== 'shelf' || e.target.closest('.filters')) return;
+  e.preventDefault();
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  stage.to += (e.deltaMode ? d * 30 : d) / 260;
+  facing();
+  stage.wake(300);
+  clearTimeout(wheelT);
+  wheelT = setTimeout(() => { if (state === 'shelf' && !grab) heading(stage.nearest(stage.to, ok)); }, 130);
+}, { passive: false });
+$('cap-play').addEventListener('click', () => load());
+$('open-about').addEventListener('click', () => { if (stage) { setFilter(null); bring(N - 1); setTimeout(() => load(), 420); } else go('about'); });
+window.addEventListener('pointerdown', () => { if (state === 'busy' && stage) stage.speed = 2.6; }, true); // click to hurry things along
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($('big').open) { if (e.key === 'ArrowLeft') turn(at - 1); if (e.key === 'ArrowRight') turn(at + 1); return; }
+  if (e.key === 'm' || e.key === 'M') { const on = !(audio.on || music.on); return setSound(on, on); }
+  if (state === 'tv') {
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowLeft') channel(-1);
+    else if (e.key === 'ArrowRight') channel(1);
+  } else if (state === 'shelf' && stage) {
+    if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'ArrowRight') step(1);
+    else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) load();
+    else return;
+    if (document.activeElement && document.activeElement.closest('.rail')) titles[front].focus({ preventScroll: true });
+    e.preventDefault();
+  }
+});
+
+/* --------------------------------- filters ------------------------------- */
+function matches(p, f) {
+  return (p.tags || []).some((t) => (f.tags || []).some((q) => q.toLowerCase() === t.toLowerCase()))
+    || new RegExp('(^|[^a-z0-9])' + f.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])', 'i').test(p.category || '');
+}
+const tabs = [null, ...(window.FILTERS || []).filter((f) => projects.some((p) => matches(p, f)))].map((f) => {
+  const b = button('', !f ? 'Everything' : f.label.length < 4 ? f.label : f.label[0] + f.label.slice(1).toLowerCase(), () => setFilter(f));
+  $('filters').append(b);
+  return { b, f };
+});
+function setFilter(f) {
+  filter = f;
+  tabs.forEach((t) => t.b.setAttribute('aria-pressed', String(t.f === f)));
+  if (!stage) return;
+  let n = 0;
+  games.forEach((g, i) => { const to = ok(i) ? 0 : 1; if (stage.flipTo[i] !== to) setTimeout(() => { stage.flipTo[i] = to; stage.wake(900); }, n++ * 45); });
+  heading(stage.nearest(stage.to, ok));
+}
+setFilter(null);
+
+/* ------------------------------ the TV page ------------------------------ */
+const seen = new IntersectionObserver((list) => list.forEach(({ target, isIntersecting }) => { const v = target.querySelector('video'); if (v) { if (isIntersecting) v.play().catch(() => {}); else v.pause(); } }), { rootMargin: '10% 0px' });
+function picture(items, src, name, eager) {
+  const b = button('pic', null, () => enlarge(items, items.indexOf(src), name));
+  b.setAttribute('aria-label', 'Enlarge picture ' + (items.indexOf(src) + 1) + ' of ' + name);
+  b.style.setProperty('--r', ratioOf(src));
+  if (small(src)) b.style.backgroundImage = 'url(' + small(src) + ')';
+  const m = el(isVideo(src) ? 'video' : 'img');
+  if (isVideo(src)) { Object.assign(m, { muted: true, loop: true, playsInline: true, preload: 'none' }); m.setAttribute('playsinline', ''); seen.observe(b); } else { m.alt = ''; m.decoding = 'async'; m.loading = eager ? 'eager' : 'lazy'; }
+  m.src = urlOf(src);
+  b.append(m);
+  return b;
+}
+const frameOf = (code) => { const t = el('template'); t.innerHTML = code; return t.content.querySelector('iframe'); };
+function facts() { const dl = el('dl', 'facts'); dl.add = (k, v) => { if (!v) return; const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.append(d); }; return dl; }
+
+function renderPage(i) {
+  const g = games[i], p = g.project, page = $('page'), items = g.items;
+  clearPage();
+  $('tube').style.setProperty('--page', g.page);
+  $('tube').style.setProperty('--text', g.text);
+  page.append(el('h2', '', g.name));
+  if (!p) return renderAbout(page, i);
+  const embeds = (p.embeds || []).filter(Boolean), model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam/i.test(h)), hero = el('div', 'page__hero');
+  let rest = items;
+  if (model) {
+    const box = el('div', 'scan'), f = frameOf(model), cover = items.find((s) => !isVideo(s));
+    if (cover) box.style.backgroundImage = 'url(' + small(cover) + ')';
+    f.title = '3D view of ' + g.name;
+    f.loading = 'lazy';
+    f.addEventListener('load', () => box.classList.add('is-ready'));
+    box.append(f);
+    if (coarse) { const b = button('key', 'Look around in 3D', () => { b.textContent = box.classList.toggle('is-live') ? 'Done looking' : 'Look around in 3D'; }); box.append(b); } // otherwise 3D would swallow scrolling
+    hero.append(box);
+  } else if (items.length) { hero.append(picture(items, items[0], g.name, true)); rest = items.slice(1); }
+
+  const story = el('div', 'story'), left = el('div'), list = facts();
+  left.append(el('p', 'story__words', p.description || ''));
+  if (p.link) { const a = el('a', 'key', 'See it live'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; left.append(a); }
+  list.add('Client', p.client); list.add('Role', p.role); list.add('Year', p.year); list.add('Time', p.duration); list.add('Tools', (p.tools || []).join(', '));
+  (p.caseStudy || []).forEach((l) => { const k = l.indexOf(':'); if (k > 0) list.add(l.slice(0, k).trim(), l.slice(k + 1).trim()); else list.add('Note', l); });
+  story.append(left, list);
+
+  const clips = el('div', 'clips');
+  embeds.filter((h) => h !== model).forEach((h, k) => {
+    const f = frameOf(h);
+    if (!f) return;
+    const src = f.getAttribute('src') || '', id = (src.match(/embed\/([\w-]{11})/) || [])[1];
+    const b = button('clip', null, () => { setMood('quiet'); f.src = src + (src.includes('?') ? '&' : '?') + 'autoplay=1&playsinline=1'; const d = el('div', 'clip'); d.append(f); b.replaceWith(d); });
+    b.setAttribute('aria-label', 'Play video ' + (k + 1) + ' of ' + g.name);
+    if (id) { const im = el('img'); im.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; im.alt = ''; im.loading = 'lazy'; b.append(im); }
+    b.append(el('span', 'key', 'Play'));
+    clips.append(b);
+  });
+  const wall = el('div', 'wall');
+  rest.forEach((s) => wall.append(picture(items, s, g.name)));
+  page.append(hero, story);
+  if (clips.childElementCount) page.append(clips);
+  if (rest.length) page.append(wall);
+  page.append(upNext(i));
+}
+function upNext(i) {
+  const g = games[mod(i + 1, N)], b = button('upnext', null, () => channel(1)), words = el('span'), c = el('canvas');
+  const face = g.face || drawLabel(g, null, 640);
+  b.style.setProperty('--c', g.wall);
+  c.width = 440; c.height = 330;
+  c.getContext('2d').drawImage(face, 0, 0, 440, 330);
+  words.append(document.createTextNode('Next game'), el('strong', '', g.name));
+  b.append(c, words);
+  return b;
+}
+function renderAbout(page, i) {
+  const story = el('div', 'story'), left = el('div'), links = el('ul', 'links');
+  (about.bio || []).forEach((t) => left.append(el('p', 'story__words', t)));
+  (about.links || []).forEach((l) => {
+    const li = el('li'), a = el('a', '', l.value);
+    a.href = l.url;
+    if (/^http/.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
+    li.append(el('span', '', { LINKEDIN: 'LinkedIn' }[l.label] || l.label[0] + l.label.slice(1).toLowerCase()), a);
+    links.append(li);
+  });
+  story.append(left, links);
+  page.append(story, upNext(i));
+}
+function clearPage() { seen.disconnect(); $('page').querySelectorAll('video').forEach((v) => v.pause()); $('page').replaceChildren(); }
+
+/* ------------------------------ on and off air --------------------------- */
+let pushed = false, tuning = 0;
+const read = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (_) { return ''; } };
+const find = (id) => games.findIndex((g) => g.id === id);
+const bare = () => location.pathname + location.search;
+
+function air(i) { // the page takes over from the 3D picture
+  renderPage(i);
+  state = 'tv';
+  setMood('tv');
+  shown = games[i].id;
+  html.classList.add('is-away');
+  $('home').inert = true;
+  $('tube').hidden = $('panel').hidden = false;
+  $('page').scrollTop = 0;
+  $('page').focus({ preventScroll: true });
+  document.title = games[i].name + ', Barton Ting';
+  $('osd').textContent = 'CH ' + String(i + 1).padStart(2, '0');
+  $('osd').classList.remove('is-on');
+  void $('osd').offsetWidth;
+  $('osd').classList.add('is-on');
+}
+async function load(inHand) { // cartridge into the console, then onto the TV
+  if (!stage) return;
+  if (state !== 'shelf' && !inHand) return;
+  const s = Math.round(stage.to), i = mod(s, N);
+  state = 'busy';
+  stage.hover = null;
+  $('cap-hint').hidden = true;
+  setMood('load');
+  if (!inHand) stage.take(s);
+  html.classList.add('is-away');
+  history.pushState(null, '', bare() + '#' + games[i].id);
+  pushed = true;
+  if (games[i].project) { const f = games[i].items.find((x) => !isVideo(x)); if (f) new Image().src = small(f); }
+  const done = await stage.play('load');
+  if (!done) return;
+  if (read() !== games[i].id) return off(); // Back was pressed on the way
+  air(i);
+}
+async function off() { // eject
+  if (state !== 'tv' && state !== 'busy') return;
+  const focus = titles[front];
+  setMood('shelf');
+  $('tube').hidden = $('panel').hidden = true;
+  clearPage();
+  shown = '';
+  document.title = 'Barton Ting, multimedia designer in Hong Kong';
+  if (!stage) { state = 'shelf'; html.classList.remove('is-away'); $('home').inert = false; return; }
+  state = 'busy';
+  const p = stage.play('eject');
+  setTimeout(() => html.classList.remove('is-away'), 1000);
+  if (!(await p)) return;
+  $('home').inert = false;
+  state = 'shelf';
+  if (focus && html.matches(':focus-within')) focus.focus({ preventScroll: true });
+}
+function close() { if (state !== 'tv') return; if (pushed) { pushed = false; history.back(); } else { history.replaceState(null, '', bare()); off(); } }
+$('eject').addEventListener('click', close);
+
+function snow(ms) { // a burst of TV static over the page
+  const c = el('canvas', 'snow'), g = c.getContext('2d'), end = performance.now() + ms, mine = ++tuning;
+  c.width = 220; c.height = Math.round((220 * $('tube').clientHeight) / $('tube').clientWidth);
+  $('tube').querySelectorAll('.snow').forEach((n) => n.remove());
+  $('tube').append(c);
+  const d = g.createImageData(c.width, c.height);
+  return new Promise((r) => { (function draw() {
+    if (mine !== tuning) return r(false);
+    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 235; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    g.putImageData(d, 0, 0);
+    if (performance.now() < end) requestAnimationFrame(draw); else { c.remove(); r(true); }
+  })(); });
+}
+async function retune(i) { // change channel without going back to the shelf
+  cues.tune();
+  $('tube').classList.add('is-tuning');
+  if (stage) { stage.to = stage.p = stage.slotOf(i); facing(); stage.slot = Math.round(stage.to); stage.hand.wear(games[i]); }
+  if (!(await snow(300))) return;
+  $('tube').classList.remove('is-tuning');
+  if (state === 'tv') air(i);
+}
+function channel(d) { if (state !== 'tv') return; if (filter) setFilter(null); const i = mod(find(shown) + d, N); shown = games[i].id; history.replaceState(null, '', bare() + '#' + shown); retune(i); }
+$('prev').addEventListener('click', () => channel(-1));
+$('next').addEventListener('click', () => channel(1));
+function go(id) { const i = find(id); if (i < 0) return; history.pushState(null, '', bare() + '#' + id); pushed = true; air(i); }
+
+window.addEventListener('popstate', () => {
+  const i = find(read());
+  if (i < 0) { pushed = false; if (state === 'tv') off(); return; }
+  if (state === 'tv') { if (games[i].id !== shown) { shown = games[i].id; retune(i); } } else if (state === 'shelf') { if (stage) { bring(i); stage.p = stage.to; stage.instant(stage.to); } air(i); }
+});
+
+/* --------------------------- full-size pictures -------------------------- */
+let set = [], at = 0, bigName = '', sx = null;
+function enlarge(items, k, name) { set = items; bigName = name; $('big').showModal(); turn(k); }
+function turn(k) {
+  at = mod(k, set.length);
+  const video = isVideo(set[at]), m = el(video ? 'video' : 'img');
+  if (video) Object.assign(m, { controls: true, autoplay: true, loop: true, playsInline: true }); else m.alt = bigName + ', picture ' + (at + 1);
+  m.src = urlOf(set[at]);
+  setMood(video ? 'quiet' : 'tv');
+  $('big-stage').replaceChildren(m);
+  $('big-count').textContent = at + 1 + ' of ' + set.length;
+  $('big-prev').hidden = $('big-next').hidden = set.length < 2;
+}
+$('big-prev').addEventListener('click', () => turn(at - 1));
+$('big-next').addEventListener('click', () => turn(at + 1));
+$('big-close').addEventListener('click', () => $('big').close());
+$('big').addEventListener('close', () => { $('big-stage').replaceChildren(); if (state === 'tv') setMood($('page').querySelector('.clip iframe') ? 'quiet' : 'tv'); });
+$('big-stage').addEventListener('click', (e) => { if (e.target === $('big-stage')) $('big').close(); });
+$('big-stage').addEventListener('touchstart', (e) => { sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+$('big-stage').addEventListener('touchend', (e) => { const d = sx == null ? 0 : e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) turn(at + (d < 0 ? 1 : -1)); sx = null; }, { passive: true });
+
+/* ---------------------------------- start -------------------------------- */
+const artOf = (g) => (ART.includes(g.id) ? 'art/' + g.id + '.webp' : small(g.items.find((s) => !isVideo(s)) || g.items[0] || ''));
+const picturesReady = Promise.all(games.map(async (g) => {
+  const src = artOf(g);
+  if (!src) return;
+  const im = new Image();
+  im.src = src;
+  try { await im.decode(); } catch (_) { return; }
+  g.art = im;
+  if (stage) stage.print(g, im);
+}));
+resize();
+window.addEventListener('resize', resize);
+const first = find(read());
+if (stage) {
+  stage.cue = (n) => cues[n] && cues[n]();
+  let shade = '';
+  const theme = document.querySelector('meta[name="theme-color"]');
+  stage.onwall = (c, dim) => {
+    const to = c.clone().multiplyScalar(1 - dim * 0.86), hex = '#' + to.getHexString();
+    if (hex === shade) return;
+    shade = hex;
+    html.style.setProperty('--wall', hex);
+    if (state !== 'busy') theme.content = hex;
+  };
+  heading(first >= 0 ? first : 0);
+  stage.p = stage.to;
+  stage.wallNow.copy(stage.wallTo);
+  if (first >= 0) { stage.instant(stage.to); air(first); }
+  html.classList.add('is-ready');
+  Promise.race([picturesReady, new Promise((r) => setTimeout(r, 2500))]).then(() => { stage.ready = true; stage.wake(500); });
+  let last = performance.now();
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (document.hidden || performance.now() > stage.awake) return; // nothing is moving, so draw nothing
+    stage.frame(dt, area.getBoundingClientRect());
+    rail(stage.p);
+    html.classList.toggle('is-low', state === 'hold' && stage.cam > 0.12);
+  };
+  requestAnimationFrame(loop);
+} else {
+  html.classList.add('is-ready');
+  picturesReady.then(() => games.forEach((g) => { const b = button('', null, () => go(g.id)); b.setAttribute('aria-label', g.name); g.face = drawLabel(g, g.art, 640); b.append(g.face); area.append(b); }));
+  if (first >= 0) air(first);
+}

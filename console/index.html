@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barton Ting, multimedia designer in Hong Kong</title>
+<meta name="description" content="A shelf of game cartridges, one for each project by Barton Ting: pop-ups, 3D, animation, AR and print. Pick one and play it on the TV.">
+<meta name="theme-color" content="#8fd3ff">
+<meta property="og:title" content="Barton Ting's game shelf">
+<meta property="og:description" content="Every project is a cartridge. Pick one and push it into the console.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 27v-4l-2-1V9q0-2 2-2.600Q16 2 28 6.400 30 7 30 9v13l-2 1v4z' fill='%23ff6aa9'/%3E%3Crect x='6' y='9' width='20' height='13' rx='1.500' fill='%23fff36b'/%3E%3Cpath d='M9 18.500h14' stroke='%231b2f8f' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/dela.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="console.css">
+<script src="../projects.js"></script>
+<script type="importmap">{ "imports": { "three": "../vendor/three/build/three.module.js" } }</script>
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<main id="home">
+  <header class="top">
+    <h1>Barton Ting</h1>
+    <nav aria-label="Main">
+      <button type="button" id="open-about">About</button>
+      <button type="button" class="js-music">Music on</button>
+    </nav>
+  </header>
+  <div class="rail" id="rail" role="group" aria-label="Projects"></div>
+  <div class="shelf" id="shelf"></div>
+  <section class="caption" aria-live="polite">
+    <p><span id="cap-note"></span><small id="cap-hint">Drag it down to the console, or press Play</small></p>
+    <button class="key" type="button" id="cap-play">Play</button>
+  </section>
+  <div class="filters" id="filters" role="group" aria-label="Filter the work"></div>
+</main>
+<canvas id="view" aria-hidden="true"></canvas>
+
+<section class="tube" id="tube" hidden>
+  <article class="page" id="page" tabindex="-1"></article>
+  <p class="osd" id="osd" aria-hidden="true"></p>
+</section>
+<div class="panel" id="panel" role="group" aria-label="TV controls" hidden>
+  <button class="key key--red" type="button" id="eject">Eject</button>
+  <button class="key" type="button" id="prev">Previous</button>
+  <button class="key" type="button" id="next">Next</button>
+  <button class="key js-music" type="button">Music on</button>
+</div>
+
+<dialog class="big" id="big" aria-label="Full-size picture">
+  <div class="big__stage" id="big-stage"></div>
+  <div class="big__bar">
+    <button class="key" id="big-prev" type="button">Previous</button><span id="big-count"></span><button class="key" id="big-next" type="button">Next</button><button class="key" id="big-close" type="button">Close</button>
+  </div>
+</dialog>
+<noscript><p>This page needs JavaScript. You can reach Barton at <a href="mailto:ting.barton@gmail.com">ting.barton@gmail.com</a>.</p></noscript>
+</body>
+</html>
