@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CASETiFY Cube mirror room, by Barton Ting</title>
+<meta name="description" content="Step into the CASETiFY Cube: a 2.5 metre mirror room with a video wall and floor, reflected again and again.">
+<meta name="theme-color" content="#08090c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2308090c'/%3E%3Cpath d='M5 5h22v22H5zM11 11h10v10H11zM5 5l6 6M27 5l-6 6M5 27l6-6M27 27l-6-6' fill='none' stroke='%239fd4ff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="room.css">
+<script type="module" src="room.js"></script>
+</head>
+<body>
+<div class="stage" id="stage" role="img" aria-label="A mirror room with a video on one wall and the floor, reflected endlessly"></div>
+<p class="status" id="status" role="status"></p>
+<div class="fail" id="fail" hidden>
+  <p id="fail-text"></p>
+  <button type="button" class="btn" id="retry">Try again</button>
+</div>
+
+<div class="bar" id="bar">
+  <button type="button" class="icon" id="play" aria-label="Pause"></button>
+  <label class="show"><span class="sr">Show</span><select id="show"></select></label>
+  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position in the video">
+  <output id="time">0:00</output>
+  <button type="button" class="icon" id="sound" aria-label="Turn sound on" aria-pressed="false"></button>
+  <button type="button" class="icon" id="gear" aria-label="Settings" aria-expanded="false" aria-controls="panel"></button>
+  <button type="button" class="icon" id="full" aria-label="Full screen"></button>
+</div>
+
+<aside class="panel" id="panel" aria-label="Settings" hidden>
+  <header><h1>Mirror room</h1><button type="button" class="btn" id="panel-close">Close</button></header>
+  <section>
+    <h2>Camera</h2>
+    <label class="check"><input type="checkbox" id="gyro" checked> Gyro: tilt your phone to look around</label>
+    <p class="hint" id="gyro-note"></p>
+    <button type="button" class="btn" id="reset">Reset the view</button>
+  </section>
+  <section>
+    <h2>Rendering</h2>
+    <label class="row">Reflections <output id="bounces-out"></output><input type="range" id="bounces" min="1" max="32" step="1"></label>
+    <label class="row">Mirror strength <output id="mirror-out"></output><input type="range" id="mirror" min="0.5" max="0.99" step="0.01"></label>
+    <label class="check"><input type="checkbox" id="culling"> See through the walls from outside</label>
+    <label class="check"><input type="checkbox" id="wire"> Wireframe</label>
+  </section>
+  <section>
+    <h2>Lighting</h2>
+    <div class="pair" role="group" aria-label="Time of day"><button type="button" class="btn" id="night">Night</button><button type="button" class="btn" id="day">Day</button></div>
+    <label class="check"><input type="checkbox" id="orb"> Hanging light</label>
+  </section>
+  <section>
+    <h2>Mirror finish</h2>
+    <label class="check"><input type="checkbox" id="tint"> Blue glass tint</label>
+    <label class="row">Tint strength <output id="tintness-out"></output><input type="range" id="tintness" min="0" max="1" step="0.01"></label>
+  </section>
+  <section>
+    <h2>Projection look</h2>
+    <label class="row">Brightness <output id="bright-out"></output><input type="range" id="bright" min="0.05" max="3" step="0.05"></label>
+    <div class="flips">
+      <span>Wall</span><label class="check"><input type="checkbox" id="wall-x"> Flip sideways</label><label class="check"><input type="checkbox" id="wall-y"> Flip upside down</label>
+      <span>Floor</span><label class="check"><input type="checkbox" id="floor-x"> Flip sideways</label><label class="check"><input type="checkbox" id="floor-y"> Flip upside down</label>
+    </div>
+  </section>
+  <section>
+    <h2>Projection sync</h2>
+    <label class="row">Floor plays <select id="floor"></select></label>
+    <button type="button" class="btn" id="sync">Restart wall and floor together</button>
+    <p class="hint" id="sync-note"></p>
+  </section>
+  <p class="hint" id="tech"></p>
+</aside>
+<noscript><p class="fail">The mirror room needs JavaScript.</p></noscript>
+</body>
+</html>
