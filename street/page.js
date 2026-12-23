@@ -85,7 +85,7 @@ function picture(item, name, onOpen, eager) {
   return b;
 }
 
-const frameOf = (html) => { const t = el('template'); t.innerHTML = html; return t.content.querySelector('iframe'); };
+const frameOf = (html) => { const t = el('template'); t.innerHTML = html; const f = t.content.querySelector('iframe'), s = f && f.getAttribute('src'); if (s && !/^(https?:|\/)/.test(s)) f.src = '../' + s; return f; }; // addresses in projects.js start one folder up
 
 function scan(html, poster, name) { // the 3D model or 3D scan that opens a page
   const box = el('div', 'scan');
@@ -96,7 +96,8 @@ function scan(html, poster, name) { // the 3D model or 3D scan that opens a page
   f.addEventListener('load', () => box.classList.add('is-ready'), { once: true });
   box.append(f);
   // on touch screens the 3D view would swallow scrolling until it is wanted
-  if (matchMedia('(pointer: coarse)').matches) {
+  if (/mirrorroom/.test(html)) box.classList.add('is-live'); // it lets swipes through by itself
+  else if (matchMedia('(pointer: coarse)').matches) {
     const b = el('button', 'go scan__touch', 'Look around in 3D');
     b.type = 'button';
     b.addEventListener('click', () => { const on = box.classList.toggle('is-live'); b.textContent = on ? 'Done looking' : 'Look around in 3D'; });
@@ -164,7 +165,7 @@ export function renderProject(root, projects, index, { onClose, onStep, onView }
 
   const items = media(project);
   const embeds = (project.embeds || []).filter(Boolean);
-  const model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam/i.test(h));
+  const model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|mirrorroom/i.test(h));
   const open = (k) => () => onView(items, k, shop.name);
 
   const head = el('header', 'page__head');

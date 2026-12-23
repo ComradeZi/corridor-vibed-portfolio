@@ -59,6 +59,10 @@ const R2 = "https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/";
 const luma = (id) =>
   "<iframe src=\"https://lumalabs.ai/embed/" + id + "?mode=sparkles&background=%23ffffff&color=%23000000&showTitle=true&loadBg=true&logoPosition=bottom-left&infoPosition=bottom-right&cinematicVideo=undefined&showMenu=false\" width=\"100%\" height=\"100%\" title=\"luma embed\" loading=\"lazy\" style=\"border: none;\"></iframe>";
 
+// The mirror room of the CASETiFY Cube. Its videos are listed in assets/mirrorroom/shows.js.
+const mirrorRoom = () =>
+  "<iframe src=\"assets/mirrorroom/index.html\" width=\"100%\" height=\"100%\" title=\"CASETiFY Cube mirror room\" allow=\"accelerometer; gyroscope; autoplay; fullscreen\" allowfullscreen style=\"border: none;\"></iframe>";
+
 // Builds a Sketchfab 3D-model <iframe> embed from its model id.
 const sketchfab = (id) =>
   "<iframe title=\"A 3D model\" width=\"100%\" height=\"100%\" src=\"https://sketchfab.com/models/" + id + "/embed?autospin=0.2&autostart=1\" frameborder=\"0\" allow=\"autoplay; fullscreen; vr\" allowfullscreen></iframe>";
@@ -269,6 +273,7 @@ window.PROJECTS = [
       R2 + "casetify/casetifycube/5e229bd3-955b-4f02-926b-772924ddc7a1.webp"
     ],
     embeds: [
+      mirrorRoom(),
       youtube("G-2P5ESkYvc"),
       youtube("-rfKmhs7rOA"),
       youtube("aJkh8Xf0ctQ"),

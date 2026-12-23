@@ -50,6 +50,13 @@ function band() { // start, stop or fade the music to fit what is on screen
   m.mood(...(on ? MOODS[music.mood] : MOODS.quiet));
   if (on) m.start(); else music.rest = setTimeout(() => m.stop(), 900);
 }
+const tvMood = () => ($('page').querySelector('.clip iframe, iframe[data-loud]') ? 'quiet' : 'tv');
+window.addEventListener('message', (e) => { // the mirror room has its own sound
+  const f = e.origin === location.origin && e.data && e.data.mirrorRoom === 'sound' && [...document.querySelectorAll('iframe')].find((q) => q.contentWindow === e.source);
+  if (!f) return;
+  f.toggleAttribute('data-loud', e.data.on);
+  if (state === 'tv') setMood(tvMood());
+});
 function setMood(name) { if (music.mood !== name) { music.mood = name; band(); } }
 document.addEventListener('visibilitychange', () => { if (!audio.ctx) return; if (document.hidden) audio.ctx.suspend(); else if (audio.on || music.on) audio.ctx.resume().then(band, () => {}); });
 ['pointerdown', 'pointerup', 'keydown'].forEach((n) => window.addEventListener(n, wakeAudio, true));
@@ -288,7 +295,7 @@ function picture(items, src, name, eager) {
   b.append(m);
   return b;
 }
-const frameOf = (code) => { const t = el('template'); t.innerHTML = code; return t.content.querySelector('iframe'); };
+const frameOf = (code) => { const t = el('template'); t.innerHTML = code; const f = t.content.querySelector('iframe'), s = f && f.getAttribute('src'); if (s && !/^(https?:|\/)/.test(s)) f.src = '../' + s; return f; }; // addresses in projects.js start one folder up
 function facts() { const dl = el('dl', 'facts'); dl.add = (k, v) => { if (!v) return; const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.append(d); }; return dl; }
 
 function renderPage(i) {
@@ -298,7 +305,7 @@ function renderPage(i) {
   $('tube').style.setProperty('--text', g.text);
   page.append(el('h2', '', g.name));
   if (!p) return renderAbout(page, i);
-  const embeds = (p.embeds || []).filter(Boolean), model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam/i.test(h)), hero = el('div', 'page__hero');
+  const embeds = (p.embeds || []).filter(Boolean), model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|mirrorroom/i.test(h)), hero = el('div', 'page__hero');
   let rest = items;
   if (model) {
     const box = el('div', 'scan'), f = frameOf(model), cover = items.find((s) => !isVideo(s));
@@ -307,7 +314,8 @@ function renderPage(i) {
     f.loading = 'lazy';
     f.addEventListener('load', () => box.classList.add('is-ready'));
     box.append(f);
-    if (coarse) { const b = button('key', 'Look around in 3D', () => { b.textContent = box.classList.toggle('is-live') ? 'Done looking' : 'Look around in 3D'; }); box.append(b); } // otherwise 3D would swallow scrolling
+    if (/mirrorroom/.test(model)) box.classList.add('is-live'); // it lets swipes through by itself
+    else if (coarse) { const b = button('key', 'Look around in 3D', () => { b.textContent = box.classList.toggle('is-live') ? 'Done looking' : 'Look around in 3D'; }); box.append(b); } // otherwise 3D would swallow scrolling
     hero.append(box);
   } else if (items.length) { hero.append(picture(items, items[0], g.name, true)); rest = items.slice(1); }
 
@@ -461,7 +469,7 @@ function turn(k) {
   const video = isVideo(set[at]), m = el(video ? 'video' : 'img');
   if (video) Object.assign(m, { controls: true, autoplay: true, loop: true, playsInline: true }); else m.alt = bigName + ', picture ' + (at + 1);
   m.src = urlOf(set[at]);
-  setMood(video ? 'quiet' : 'tv');
+  setMood(video ? 'quiet' : tvMood());
   $('big-stage').replaceChildren(m);
   $('big-count').textContent = at + 1 + ' of ' + set.length;
   $('big-prev').hidden = $('big-next').hidden = set.length < 2;
@@ -469,7 +477,7 @@ function turn(k) {
 $('big-prev').addEventListener('click', () => turn(at - 1));
 $('big-next').addEventListener('click', () => turn(at + 1));
 $('big-close').addEventListener('click', () => $('big').close());
-$('big').addEventListener('close', () => { $('big-stage').replaceChildren(); if (state === 'tv') setMood($('page').querySelector('.clip iframe') ? 'quiet' : 'tv'); });
+$('big').addEventListener('close', () => { $('big-stage').replaceChildren(); if (state === 'tv') setMood(tvMood()); });
 $('big-stage').addEventListener('click', (e) => { if (e.target === $('big-stage')) $('big').close(); });
 $('big-stage').addEventListener('touchstart', (e) => { sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
 $('big-stage').addEventListener('touchend', (e) => { const d = sx == null ? 0 : e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) turn(at + (d < 0 ? 1 : -1)); sx = null; }, { passive: true });

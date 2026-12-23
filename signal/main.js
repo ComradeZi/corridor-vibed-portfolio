@@ -144,7 +144,7 @@ projects.forEach((p, i) => {
 if (!$('mail').href) $('mail').remove();
 
 /* ------------------------------ project page ----------------------------- */
-const frameOf = (html) => { const t = el('template'); t.innerHTML = html; return t.content.querySelector('iframe'); };
+const frameOf = (html) => { const t = el('template'); t.innerHTML = html; const f = t.content.querySelector('iframe'), s = f && f.getAttribute('src'); if (s && !/^(https?:|\/)/.test(s)) f.src = '../' + s; return f; }; // addresses in projects.js start one folder up
 const coarse = matchMedia('(pointer: coarse)').matches;
 
 function renderPage(index) {
@@ -161,7 +161,7 @@ function renderPage(index) {
 
   const items = mediaOf(p);
   const embeds = (p.embeds || []).filter(Boolean);
-  const model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam/i.test(h));
+  const model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|mirrorroom/i.test(h));
   const open = (src) => { const b = el('button', 'pic'); b.type = 'button'; b.setAttribute('aria-label', 'Enlarge picture ' + (items.indexOf(src) + 1) + ' of ' + name); b.style.setProperty('--r', ratioOf(src)); b.append(new Shot(src).el); b.addEventListener('click', () => view(items, items.indexOf(src), name)); return b; };
 
   const hero = el('div', 'page__hero');
@@ -174,7 +174,8 @@ function renderPage(index) {
     const box = s ? s.el : el('div', 'shot');
     if (!s) box.append(f);
     box.classList.add('shot--3d');
-    if (coarse) { // otherwise the 3D view would swallow scrolling
+    if (/mirrorroom/.test(model)) box.classList.add('is-live'); // it lets swipes through by itself
+    else if (coarse) { // otherwise the 3D view would swallow scrolling
       const b = el('button', 'solid', 'Look around in 3D');
       b.type = 'button';
       b.addEventListener('click', () => { b.textContent = box.classList.toggle('is-live') ? 'Done looking' : 'Look around in 3D'; });

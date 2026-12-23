@@ -291,6 +291,7 @@ function embedInfo(html) {
   if (yt) return { label: 'PLAY VIDEO', poster: 'https://i.ytimg.com/vi/' + yt[1] + '/hqdefault.jpg', youtube: true };
   if (/lumalabs\.ai/i.test(src)) return { label: 'EXPLORE 3D SCAN', loading: 'LOADING 3D SCAN', is3D: true };
   if (/sketchfab\.com/i.test(src)) return { label: 'EXPLORE 3D MODEL', loading: 'LOADING 3D MODEL', is3D: true };
+  if (/mirrorroom/i.test(src)) return { label: 'STEP INSIDE', loading: 'LOADING MIRROR ROOM', is3D: true };
   return { label: 'LOAD EMBED' };
 }
 
@@ -1394,10 +1395,14 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) sound.ctx.suspend(); else sound.ctx.resume();
 });
 
+window.addEventListener('message', (e) => { // the mirror room has its own sound
+  const f = e.origin === location.origin && e.data && e.data.mirrorRoom === 'sound' && [...document.querySelectorAll('iframe')].find((q) => q.contentWindow === e.source);
+  if (f) f.toggleAttribute('data-loud', e.data.on);
+});
 function updateSound() {
   if (!sound.on) return;
   const open = popup.getAttribute('aria-hidden') === 'false';
-  const watching = fullscreenContent.querySelector('video') || (open && popupEmbeds.querySelector('iframe'));
+  const watching = fullscreenContent.querySelector('video') || (open && (popupEmbeds.querySelector('iframe') || popupHero.querySelector('iframe[data-loud]')));
   const p = open && openIndex >= 0 ? projects[openIndex] : corridor.getClosestProject();
   sound.update({
     tone: toneFor(p, projects.indexOf(p)),

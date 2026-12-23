@@ -309,6 +309,10 @@ document.addEventListener('visibilitychange', () => {
 /* ---------------------------------- loop --------------------------------- */
 street.resize();
 window.addEventListener('resize', () => street.resize());
+window.addEventListener('message', (e) => { // the mirror room has its own sound
+  const f = e.origin === location.origin && e.data && e.data.mirrorRoom === 'sound' && [...document.querySelectorAll('iframe')].find((q) => q.contentWindow === e.source);
+  if (f) f.toggleAttribute('data-loud', e.data.on);
+});
 let last = performance.now(), tone = 'warm';
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
@@ -321,7 +325,7 @@ function loop(now) {
   if (sound.on) {
     const n = street.near;
     if (n) tone = n.kind === 'shop' ? toneFor(n.project, n.index) : n.kind === 'pier' ? 'glass' : 'warm';
-    const watching = shown && ($('page').querySelector('.clip[data-playing]') || $('big-stage').querySelector('video'));
+    const watching = shown && ($('page').querySelector('.clip[data-playing], iframe[data-loud]') || $('big-stage').querySelector('video'));
     sound.update({ tone, speed: street.paused ? 0 : Math.min(0.8, street.speed / 700), quiet: watching ? 2 : shown ? 1 : 0 });
   }
   requestAnimationFrame(loop);
