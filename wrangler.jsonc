@@ -1,0 +1,16 @@
+{
+  // Cloudflare Worker that serves bting.io. Keep "tingos" so the custom
+  // domain and certificate already attached to that Worker stay in place.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tingos",
+  "compatibility_date": "2026-07-25",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "."
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ]
+}

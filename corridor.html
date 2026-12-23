@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en" data-theme="green">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#02050a" />
+  <title>Barton Ting — Multimedia Designer</title>
+  <meta name="description" content="Portfolio of Barton Ting, a multimedia designer in Hong Kong. 3D, animation, pop-ups, activations and graphic design." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+
+  <!-- share card: image and url must be absolute, so update both if the domain changes -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Barton Ting — Multimedia Designer" />
+  <meta property="og:description" content="3D, animation, pop-ups, activations and graphic design. Walk through the work." />
+  <meta property="og:url" content="https://www.bting.io/" />
+  <meta property="og:image" content="https://www.bting.io/assets/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Three.js mounts its canvas here -->
+  <div id="viewport" aria-hidden="true"></div>
+
+  <!-- cinematic overlays (non-interactive). Scanlines are drawn in WebGL
+       (js/corridor.js) so they can skip the photo frames. -->
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="glitch" id="glitch" aria-hidden="true"></div>
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor__dot"></span></div>
+
+  <!-- ======================= HUD ======================= -->
+  <header class="hud hud--top">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <div class="brand__text">
+        <h1 class="brand__title" id="brand-title">BARTON TING</h1>
+        <p class="brand__sub" id="brand-sub">Multimedia Designer &mdash; Hong Kong</p>
+      </div>
+    </div>
+    <button class="viewall" id="view-all" aria-expanded="false" aria-controls="overview"><span class="viewall__open">&#9662;&nbsp;VIEW ALL <span id="hud-count">0</span> PROJECTS</span><span class="viewall__close">&#9652;&nbsp;BACK TO CORRIDOR</span></button>
+  </header>
+
+  <div class="hud hud--tr">
+    <button class="hud__link" id="sound-toggle" aria-pressed="true">SOUND ON</button>
+    <button class="hud__link" id="play-open" aria-haspopup="dialog" aria-controls="play" aria-label="Avatar and diamonds"><span class="gem" aria-hidden="true"></span><span id="gem-count">0/0</span></button>
+    <button class="hud__link" id="about-open" aria-haspopup="dialog" aria-controls="about">ABOUT</button>
+  </div>
+
+  <div class="hud hud--bl">
+    <p class="hud__label">THEME</p>
+    <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Color theme">
+      <button class="theme-btn" data-theme="green"  aria-label="Neon green theme"  aria-pressed="true"></button>
+      <button class="theme-btn" data-theme="orange" aria-label="Neon orange theme" aria-pressed="false"></button>
+      <button class="theme-btn" data-theme="cyan"   aria-label="Neon cyan theme"   aria-pressed="false"></button>
+    </div>
+  </div>
+
+  <div class="hud hud--br">
+    <div class="near">
+      <h2 class="near__title" id="near-title"></h2>
+      <p class="near__sub" id="near-sub"></p>
+    </div>
+    <p class="hud__hint"><span class="key">SCROLL</span> / <span class="key">SWIPE</span>&nbsp;TO&nbsp;TRAVERSE</p>
+  </div>
+
+  <div class="minimap" id="minimap" aria-hidden="true">
+    <div class="minimap__rail">
+      <span class="minimap__marker" id="minimap-marker"></span>
+      <div class="minimap__dots" id="minimap-dots"></div>
+    </div>
+  </div>
+
+  <!-- infinite right-to-left marquee -->
+  <footer class="ticker" aria-hidden="true">
+    <div class="ticker__track" id="ticker-track"></div>
+  </footer>
+
+  <!-- ====================== POPUP ====================== -->
+  <div class="popup" id="popup" aria-hidden="true">
+    <div class="popup__backdrop" data-close></div>
+    <article class="popup__panel" role="dialog" aria-modal="true" aria-labelledby="popup-title">
+      <span class="corner corner--tl" aria-hidden="true"></span>
+      <span class="corner corner--tr" aria-hidden="true"></span>
+      <span class="corner corner--bl" aria-hidden="true"></span>
+      <span class="corner corner--br" aria-hidden="true"></span>
+
+      <button class="popup__close" id="popup-close" aria-label="Close project">&times;</button>
+
+      <div class="popup__scroll" id="popup-scroll" tabindex="-1">
+        <div class="popup__hero" id="popup-hero"></div>
+
+        <header class="popup__head">
+          <span class="popup__kicker" id="popup-kicker"></span>
+          <h2 class="popup__title" id="popup-title"></h2>
+        </header>
+
+        <div class="popup__intro">
+          <div class="popup__lead">
+            <p class="popup__desc" id="popup-desc"></p>
+            <a class="popup__link" id="popup-link" href="#" target="_blank" rel="noopener">OPEN&nbsp;&#8599;</a>
+          </div>
+          <dl class="popup__facts">
+            <div class="popup__fact"><dt>ROLE</dt><dd id="popup-role"></dd></div>
+            <div class="popup__fact"><dt>CLIENT</dt><dd id="popup-client"></dd></div>
+            <div class="popup__fact"><dt>TOOLS</dt><dd id="popup-tools"></dd></div>
+            <div class="popup__fact"><dt>DURATION</dt><dd id="popup-duration"></dd></div>
+          </dl>
+        </div>
+
+        <div class="gallery" id="popup-media"></div>
+        <div class="popup__embeds" id="popup-embeds"></div>
+
+        <footer class="popup__foot">
+          <div class="popup__case" id="popup-case"></div>
+          <ul class="popup__tags" id="popup-tags"></ul>
+        </footer>
+
+        <nav class="popup__nav" aria-label="Projects">
+          <button class="popup__step" id="popup-prev"><span>&#8249; PREVIOUS</span><b id="popup-prev-title"></b></button>
+          <button class="popup__step popup__step--next" id="popup-next"><span>NEXT &#8250;</span><b id="popup-next-title"></b></button>
+        </nav>
+      </div>
+    </article>
+  </div>
+
+  <!-- ===================== FULLSCREEN ==================== -->
+  <div class="fullscreen" id="fullscreen" aria-hidden="true">
+    <div class="fullscreen__backdrop" id="fullscreen-backdrop"></div>
+    <button class="fs-nav fs-nav--prev" id="fs-prev" aria-label="Previous item">&#8249;</button>
+    <div class="fullscreen__content" id="fullscreen-content"></div>
+    <button class="fs-nav fs-nav--next" id="fs-next" aria-label="Next item">&#8250;</button>
+    <p class="fullscreen__hint" id="fullscreen-hint">CLICK ANYWHERE TO CLOSE</p>
+    <p class="fullscreen__count" id="fullscreen-count"></p>
+  </div>
+
+  <!-- ==================== OVERVIEW ==================== -->
+  <div class="overview" id="overview" role="dialog" aria-label="All projects" aria-hidden="true">
+    <div class="overview__bar">
+      <div class="overview__filters" role="group" aria-label="Filter projects"></div>
+      <button class="overview__filter overview__wheel" id="overview-wheel">WHEEL</button>
+    </div>
+    <div class="overview__grid"></div>
+  </div>
+
+  <!-- ==================== AVATAR ==================== -->
+  <div class="help" id="play" aria-hidden="true">
+    <div class="help__backdrop" data-play-close></div>
+    <div class="help__panel" role="dialog" aria-modal="true" aria-labelledby="play-title">
+      <header class="help__head">
+        <h2 class="help__title" id="play-title">AVATAR</h2>
+        <button class="help__close" id="play-close" aria-label="Close avatar panel">&times;</button>
+      </header>
+      <p class="play__lead" id="play-lead"></p>
+      <div class="play__list" id="play-list"></div>
+      <ul class="help__list play__keys">
+        <li><span class="help__key">W A S D</span> run and side-step</li>
+        <li><span class="help__key">SPACE</span> jump, twice to flip</li>
+        <li><span class="help__key">F</span> wave</li>
+      </ul>
+      <ul class="help__list play__touch">
+        <li><span class="help__key">SWIPE SIDEWAYS</span> side-step</li>
+        <li><span class="help__key">TAP AVATAR</span> jump, twice to flip</li>
+        <li><span class="help__key">HOLD AVATAR</span> wave</li>
+      </ul>
+      <div class="help__tools" id="play-tools" hidden>
+        <button class="help__tool" id="play-gold" aria-pressed="false">GOLD FINISH</button>
+        <button class="help__tool" id="play-reset">HIDE DIAMONDS AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROJECT PICKER ==================== -->
+  <div class="picker" id="picker" aria-hidden="true">
+    <div class="picker__backdrop" data-picker-close></div>
+    <div class="picker__menu">
+      <div class="picker__viewport" id="picker-viewport">
+        <div class="picker__wheel" id="picker-wheel"></div>
+      </div>
+      <div class="picker__mask"></div>
+      <div class="picker__highlight"></div>
+    </div>
+  </div>
+
+  <!-- ==================== OPENING ==================== -->
+  <div class="intro" id="intro" aria-hidden="true" hidden>
+    <div class="intro__card">
+      <p class="intro__name" id="intro-name"></p>
+      <span class="intro__line"></span>
+      <p class="intro__role" id="intro-role"></p>
+    </div>
+  </div>
+
+  <!-- ======================= BOOT ======================= -->
+  <div class="boot" id="boot">
+    <div class="boot__inner">
+      <span class="boot__glyph" aria-hidden="true"></span>
+      <p class="boot__text">INITIALIZING CORRIDOR&hellip;</p>
+      <p class="boot__err" id="boot-err" hidden></p>
+    </div>
+  </div>
+
+  <!-- ====================== TOAST ====================== -->
+  <div class="toast" id="toast" role="status" aria-hidden="true"></div>
+
+  <!-- ====================== EDITOR ===================== -->
+  <div class="editor" id="editor" aria-hidden="true">
+    <div class="editor__backdrop" data-editor-close></div>
+    <div class="editor__panel">
+      <header class="editor__head">
+        <h2 class="editor__title">ADMIN // EDITOR</h2>
+        <p class="editor__sub">CTRL+SHIFT+E&nbsp;&middot;&nbsp;EDIT LIVE&nbsp;&middot;&nbsp;DOWNLOAD TO PERSIST</p>
+        <button class="editor__close" id="editor-close" aria-label="Close editor">&times;</button>
+      </header>
+      <div class="editor__bar">
+        <button class="editor__btn" id="editor-add">+ ADD PROJECT</button>
+        <span class="editor__spacer"></span>
+        <button class="editor__btn" id="editor-download">&#8595; DOWNLOAD projects.js</button>
+        <button class="editor__btn editor__btn--primary" id="editor-apply">APPLY</button>
+      </div>
+      <div class="editor__list" id="editor-list"></div>
+    </div>
+  </div>
+
+  <!-- ===================== TUNING EDITOR ===================== -->
+  <div class="editor tuning" id="tuning" aria-hidden="true">
+    <div class="editor__backdrop" data-tuning-close></div>
+    <div class="editor__panel">
+      <header class="editor__head">
+        <h2 class="editor__title">TUNING // EDITOR</h2>
+        <p class="editor__sub">CTRL+SHIFT+F&nbsp;&middot;&nbsp;LIVE&nbsp;&middot;&nbsp;EXPORT tunings.js</p>
+        <button class="editor__close" id="tuning-close" aria-label="Close tuning editor">&times;</button>
+      </header>
+      <div class="editor__bar">
+        <button class="editor__btn" id="tuning-reset">RESET DEFAULTS</button>
+        <span class="editor__spacer"></span>
+        <button class="editor__btn editor__btn--primary" id="tuning-export">&#8595; EXPORT tunings.js</button>
+      </div>
+      <div class="editor__char">
+        <label class="editor__char-label" for="character-select">AVATAR</label>
+        <select id="character-select"></select>
+        <label class="editor__toggle">
+          <input type="checkbox" id="character-random" />
+          <span>RANDOM EACH VISIT</span>
+        </label>
+      </div>
+      <div class="tuning-color">
+        <div class="tuning-color__title">THEME — CUSTOM ACCENT</div>
+        <div class="tuning-color__wheelwrap">
+          <canvas id="color-wheel" width="200" height="200"></canvas>
+          <span class="tuning-color__dot" id="color-dot"></span>
+        </div>
+        <div class="tuning-color__controls">
+          <label class="tuning-color__label">BRIGHTNESS</label>
+          <input type="range" id="color-value" min="20" max="100" value="100" />
+          <div class="tuning-color__hexwrap">
+            <span class="tuning-color__swatch" id="color-swatch"></span>
+            <input type="text" id="color-hex" spellcheck="false" />
+          </div>
+        </div>
+      </div>
+      <div class="editor__list" id="tuning-list"></div>
+    </div>
+  </div>
+
+  <!-- ====================== HELP ====================== -->
+  <div class="help" id="help" aria-hidden="true">
+    <div class="help__backdrop" data-help-close></div>
+    <div class="help__panel">
+      <header class="help__head">
+        <h2 class="help__title">CONTROLS</h2>
+        <button class="help__close" id="help-close" aria-label="Close help">&times;</button>
+      </header>
+      <ul class="help__list">
+        <li><span class="help__key">SCROLL / SWIPE</span> traverse the corridor</li>
+        <li><span class="help__key">&#8592; / &#8594;</span> previous / next project</li>
+        <li><span class="help__key">&#8593; / &#8595;</span> drift forward / back</li>
+        <li><span class="help__key">W A S D</span> run &nbsp;<span class="help__key">SPACE</span> jump &nbsp;<span class="help__key">F</span> wave</li>
+        <li><span class="help__key">O</span> overview &nbsp;<span class="help__key">M</span> sound</li>
+        <li><span class="help__key">CTRL+SHIFT+E</span> project editor</li>
+        <li><span class="help__key">CTRL+SHIFT+F</span> tuning editor</li>
+        <li><span class="help__key">CTRL+SHIFT+G</span> gsplat editor</li>
+        <li><span class="help__key">?</span> / <span class="help__key">H</span> this help</li>
+        <li><span class="help__key">ESC</span> close overlays</li>
+        <li>click a frame &rarr; open project</li>
+        <li>click a splat pillar &rarr; gallery view</li>
+        <li>drag the minimap rail &rarr; scrub the corridor (or click a dot to jump)</li>
+        <li>click <span class="help__key">ABOUT</span> &rarr; profile &amp; contact</li>
+      </ul>
+      <div class="help__tools">
+        <button class="help__tool" id="help-open-tuning">TUNING EDITOR</button>
+        <button class="help__tool" id="help-open-editor">PROJECT EDITOR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== ABOUT / CONTACT ====================== -->
+  <div class="about" id="about" aria-hidden="true">
+    <div class="about__backdrop" data-about-close></div>
+    <article class="about__panel" role="dialog" aria-modal="true" aria-labelledby="about-name">
+      <span class="corner corner--tl" aria-hidden="true"></span>
+      <span class="corner corner--tr" aria-hidden="true"></span>
+      <span class="corner corner--bl" aria-hidden="true"></span>
+      <span class="corner corner--br" aria-hidden="true"></span>
+
+      <button class="about__close" id="about-close" aria-label="Close about">&times;</button>
+
+      <header class="about__head">
+        <span class="about__kicker">// PROFILE</span>
+        <h2 class="about__name" id="about-name"></h2>
+        <p class="about__role" id="about-role"></p>
+      </header>
+
+      <p class="about__status" id="about-status" hidden>
+        <span class="about__status-dot" aria-hidden="true"></span>
+        <span id="about-status-text"></span>
+      </p>
+
+      <div class="about__bio" id="about-bio"></div>
+
+      <div class="about__contact">
+        <p class="about__contact-label">CONTACT</p>
+        <ul class="about__links" id="about-links"></ul>
+      </div>
+    </article>
+  </div>
+
+  <!-- ====================== GSPLAT VIEWER (popup) ====================== -->
+  <div class="gsview" id="gs-info" aria-hidden="true">
+    <div class="gsview__backdrop" data-gs-dex-close></div>
+    <div class="gsview__panel">
+      <button class="gsview__close" id="gs-close" aria-label="Close">&times;</button>
+      <div class="gsview__viewer"><canvas id="gs-canvas"></canvas></div>
+      <div class="gsview__info">
+        <span class="gsview__kicker" id="gs-kicker"></span>
+        <h2 class="gsview__title" id="gs-title"></h2>
+        <p class="gsview__desc" id="gs-desc"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== GSPLAT EDITOR ====================== -->
+  <div class="editor gseditor" id="gs-editor" aria-hidden="true">
+    <div class="editor__backdrop" data-gs-close></div>
+    <div class="editor__panel">
+      <header class="editor__head">
+        <h2 class="editor__title">GSPLAT // EDITOR</h2>
+        <p class="editor__sub">CTRL+SHIFT+G&nbsp;&middot;&nbsp;SPLAT PILLARS&nbsp;&middot;&nbsp;TOGGLE + SLIDERS</p>
+        <button class="editor__close" id="gs-editor-close" aria-label="Close gsplat editor">&times;</button>
+      </header>
+      <div class="editor__bar">
+        <button class="editor__btn" id="gs-add">+ ADD SPLAT</button>
+        <span class="editor__spacer"></span>
+        <button class="editor__btn" id="gs-download">&#8595; DOWNLOAD gsplats.js</button>
+        <button class="editor__btn editor__btn--primary" id="gs-apply">APPLY</button>
+      </div>
+      <div class="gs-settings" id="gs-settings"></div>
+      <div class="editor__list" id="gs-list"></div>
+    </div>
+  </div>
+
+  <script>
+    // watchdog: if the 3D engine never reports ready, surface a helpful error
+    window.__gridloopTimer = setTimeout(function () {
+      if (!window.__GRIDLOOP_READY__) {
+        var err = document.getElementById('boot-err');
+        if (err) {
+          err.hidden = false;
+          err.textContent = 'The 3D engine failed to load. Serve this folder from a local web server (python serve.py) and try again.';
+        }
+      }
+    }, 10000);
+  </script>
+
+  <!-- persisted tunings (optional; exported from the tuning editor) -->
+  <script src="tunings.js"></script>
+
+  <!-- project data is a plain script so it works even opened as a file -->
+  <script src="projects.js"></script>
+
+  <!-- gaussian splat gallery data (exported from the gsplat editor) -->
+  <script src="gsplats.js"></script>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js?v=180",
+      "three/addons/": "./vendor/three/examples/jsm/",
+      "@sparkjsdev/spark": "./vendor/spark/spark.module.js?v=24"
+    }
+  }
+  </script>
+
+  <script type="module">
+    async function boot() {
+      try {
+        await import('./js/main.js');
+        return;
+      } catch (e) {
+        const parts = [];
+        const probes = [
+          ['./js/corridor.js', 'corridor'],
+          ['./js/worlds.js', 'worlds'],
+          ['./js/tuning-editor.js', 'tuning-editor'],
+          ['./js/gsplat.js', 'gsplat'],
+          ['./vendor/three/build/three.module.js', 'three'],
+          ['./vendor/spark/spark.module.js', 'spark'],
+        ];
+        for (const [url, name] of probes) {
+          try { await import(url); parts.push(name + ':ok'); }
+          catch (err) { parts.push(name + ':FAIL(' + (err && err.message ? err.message : String(err)) + ')'); }
+        }
+        const err = document.getElementById('boot-err');
+        if (err) {
+          err.hidden = false;
+          err.textContent = 'LOAD ERROR: ' + (e && e.message ? e.message : String(e)) + '  ||  ' + parts.join('  ');
+        }
+        console.error('Portfolio load failed:', e, parts);
+      }
+    }
+    boot();
+  </script>
+</body>
+</html>

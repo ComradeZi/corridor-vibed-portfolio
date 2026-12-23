@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full w-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banana Clicker Supreme - Windows 95 Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        win95: {
+                            gray: '#c0c0c0',
+                            darkGray: '#808080',
+                            lightGray: '#dfdfdf',
+                            navy: '#000080',
+                            teal: '#008080',
+                            blueActive: '#1084d0'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Classic Windows 95 Typography and Bevel Styling */
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap');
+        
+        body {
+            font-family: "MS Sans Serif", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #c0c0c0;
+            image-rendering: pixelated;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* 3D Outset Border (Raised elements) */
+        .win95-outset {
+            border: 2px solid;
+            border-top-color: #ffffff;
+            border-left-color: #ffffff;
+            border-right-color: #808080;
+            border-bottom-color: #808080;
+            box-shadow: 1px 1px 0px 0px #000000;
+        }
+
+        /* 3D Inset Border (Sunken elements, inputs, list boxes) */
+        .win95-inset {
+            border: 2px solid;
+            border-top-color: #808080;
+            border-left-color: #808080;
+            border-right-color: #ffffff;
+            border-bottom-color: #ffffff;
+            box-shadow: inset 1px 1px 0px 0px #000000;
+        }
+
+        /* Standard Win95 Clickable Command Button */
+        .win95-btn {
+            background-color: #c0c0c0;
+            border: 2px solid;
+            border-top-color: #ffffff;
+            border-left-color: #ffffff;
+            border-right-color: #808080;
+            border-bottom-color: #808080;
+            box-shadow: 1px 1px 0px 0px #000000;
+            color: #000000;
+            padding: 4px 12px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .win95-btn:active:not([disabled]) {
+            border-top-color: #808080;
+            border-left-color: #808080;
+            border-right-color: #ffffff;
+            border-bottom-color: #ffffff;
+            box-shadow: none;
+            padding-top: 5px;
+            padding-left: 13px;
+            padding-bottom: 3px;
+            padding-right: 11px;
+        }
+
+        .win95-btn[disabled] {
+            color: #808080;
+            text-shadow: 1px 1px 0px #ffffff;
+            cursor: not-allowed;
+        }
+
+        /* Vintage Titlebar styling */
+        .win95-titlebar {
+            background: linear-gradient(90deg, #000080, #1084d0);
+            color: #ffffff;
+        }
+
+        /* Window controls buttons */
+        .win95-title-btn {
+            width: 16px;
+            height: 14px;
+            background-color: #c0c0c0;
+            border: 1.5px solid;
+            border-top-color: #ffffff;
+            border-left-color: #ffffff;
+            border-right-color: #404040;
+            border-bottom-color: #404040;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: bold;
+            color: #000000;
+            line-height: 1;
+        }
+
+        .win95-title-btn:active {
+            border-top-color: #404040;
+            border-left-color: #404040;
+            border-right-color: #ffffff;
+            border-bottom-color: #ffffff;
+            padding-top: 1px;
+            padding-left: 1px;
+        }
+
+        /* Classic Win95 Scrollbar Track Pattern */
+        ::-webkit-scrollbar {
+            width: 16px;
+            height: 16px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background-color: #dfdfdf;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" viewBox="0 0 2 2"><rect width="1" height="1" fill="%23ffffff"/><rect x="1" y="1" width="1" height="1" fill="%23ffffff"/><rect y="1" width="1" height="1" fill="%23c0c0c0"/><rect x="1" width="1" height="1" fill="%23c0c0c0"/></svg>');
+            background-size: 4px 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background-color: #c0c0c0;
+            border: 2px solid;
+            border-top-color: #ffffff;
+            border-left-color: #ffffff;
+            border-right-color: #808080;
+            border-bottom-color: #808080;
+        }
+
+        /* Active Tab indicator */
+        .win95-tab {
+            background-color: #c0c0c0;
+            border: 2px solid;
+            border-top-color: #ffffff;
+            border-left-color: #ffffff;
+            border-right-color: #808080;
+            border-bottom-color: transparent;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #000000;
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+            cursor: pointer;
+            margin-right: 2px;
+            z-index: 10;
+            white-space: nowrap;
+        }
+
+        .win95-tab-active {
+            margin-top: -2px;
+            padding-bottom: 6px;
+            background-color: #c0c0c0;
+            border-bottom-color: #c0c0c0;
+            z-index: 20;
+        }
+
+        .win95-tab-inactive {
+            background-color: #b0b0b0;
+            border-bottom-color: #808080;
+            margin-top: 2px;
+            padding-bottom: 4px;
+        }
+
+        /* Micro animation for banana drop squish */
+        .banana-active:active {
+            transform: scale(0.85) rotate(-5deg);
+        }
+
+        /* Retro Floating number animation */
+        @keyframes floatUpAndOut {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) translateY(-100px) scale(0.9);
+            }
+        }
+        .click-particle {
+            position: absolute;
+            animation: floatUpAndOut 0.7s steps(10) forwards;
+            pointer-events: none;
+            font-family: 'Courier Prime', monospace;
+            z-index: 50;
+        }
+
+        /* Hover behavior for row upgrades */
+        .upgrade-row:hover .upgrade-icon {
+            transform: scale(1.08);
+            transition: transform 0.1s;
+        }
+
+        /* Overclock Event Animations */
+        @keyframes screenGlitch {
+            0% { background-color: #ffffcc; }
+            50% { background-color: #ffcccc; }
+            100% { background-color: #ffffcc; }
+        }
+        .overclocked-active {
+            animation: screenGlitch 0.2s infinite;
+            border: 2px solid #ff0000 !important;
+        }
+
+        @keyframes glitchFloat {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(10deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        .glitch-banana {
+            animation: glitchFloat 1.5s infinite ease-in-out;
+            cursor: pointer;
+        }
+
+        /* CRT styling scanlines over the canvas workspace */
+        .crt-scanlines {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.08) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden select-none m-0 p-0">
+
+    <!-- MAIN APPLICATION WINDOW (Stretched Full-Screen Component) -->
+    <div id="mainWindow" class="w-full h-full flex flex-col bg-[#c0c0c0] relative overflow-hidden">
+
+        <!-- Classic Menu bar -->
+        <div class="bg-[#c0c0c0] border-b border-[#808080] flex gap-4 px-2 py-1.5 text-xs text-black border-t border-t-white shrink-0 relative z-50">
+            <div class="relative group cursor-pointer hover:bg-[#000080] hover:text-white px-2 py-0.5">
+                <span class="underline">F</span>ile
+                <!-- Dropdown mockup -->
+                <div class="absolute left-0 mt-1 hidden group-hover:block bg-[#c0c0c0] border-2 border-white win95-outset py-1 text-black w-40 shadow-lg">
+                    <button onclick="toggleRunPrompt(true)" class="w-full text-left px-4 py-1 hover:bg-[#000080] hover:text-white">Run Command...</button>
+                    <div class="border-t border-gray-400 my-1"></div>
+                    <button onclick="confirmRecycle()" class="w-full text-left px-4 py-1 hover:bg-[#000080] hover:text-white">Format Register (Wipe)</button>
+                    <div class="border-t border-gray-400 my-1"></div>
+                    <button onclick="triggerShutdown()" class="w-full text-left px-4 py-1 hover:bg-[#000080] hover:text-white">Exit Game</button>
+                </div>
+            </div>
+            <div class="relative group cursor-pointer hover:bg-[#000080] hover:text-white px-2 py-0.5">
+                <span class="underline">O</span>ptions
+                <div class="absolute left-0 mt-1 hidden group-hover:block bg-[#c0c0c0] border-2 border-white win95-outset py-1 text-black w-36 shadow-lg">
+                    <button id="soundToggleMenu" onclick="toggleSound()" class="w-full text-left px-4 py-1 hover:bg-[#000080] hover:text-white">Mute Sound</button>
+                    <button onclick="spawnPopupAd()" class="w-full text-left px-4 py-1 hover:bg-[#000080] hover:text-white">Trigger Ad Event</button>
+                </div>
+            </div>
+            <div class="relative group cursor-pointer hover:bg-[#000080] hover:text-white px-2 py-0.5">
+                <span class="underline">H</span>elp
+                <div class="absolute left-0 mt-1 hidden group-hover:block bg-[#c0c0c0] border-2 border-white win95-outset py-1 text-black w-48 shadow-lg">
+                    <button onclick="openAboutModal()" class="w-full text-left px-4 py-1 hover:bg-[#000080] hover:text-white">About Banana.exe...</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Client Area (Split pane grid - fully scrollable within viewport context) -->
+        <div class="p-4 grid grid-cols-1 md:grid-cols-12 gap-4 flex-1 overflow-y-auto relative">
+            
+            <!-- Left: Clicker Module (5 columns) -->
+            <div class="md:col-span-5 flex flex-col bg-[#c0c0c0] p-3 win95-outset" style="border-width: 1.5px;">
+                <div class="win95-titlebar px-1.5 py-0.5 text-xs font-bold mb-3 flex justify-between items-center">
+                    <span>Harvester Screen</span>
+                    <span id="overclockBanner" class="hidden text-red-300 font-mono tracking-widest animate-pulse font-bold text-[10px]">!! OVERCLOCKED !!</span>
+                </div>
+                
+                <!-- Digital Readout Output Boxes -->
+                <div class="space-y-2 mb-4">
+                    <div id="readoutScreen" class="win95-inset bg-[#000000] text-[#00ff00] p-2 flex flex-col items-end font-mono relative">
+                        <span class="text-[10px] text-green-700 uppercase font-sans font-bold w-full text-left">Harvest Output Register:</span>
+                        <div class="text-4xl font-bold tracking-widest mt-1" id="bananaCount">00000000</div>
+                        <div class="absolute right-2 top-2 text-[9px] font-sans px-1 bg-red-900 text-red-200 uppercase font-bold animate-pulse hidden" id="turboIndicator">TURBO BOOST X3</div>
+                    </div>
+
+                    <div class="win95-inset bg-[#c0c0c0] p-1.5 flex justify-between items-center text-xs text-black font-bold">
+                        <span>AUTO_FLOW RATE:</span>
+                        <span class="win95-inset bg-white px-2 py-0.5 text-blue-900 font-mono"><span id="bpsCount">0</span> BPS</span>
+                    </div>
+                </div>
+
+                <!-- Sunken Click Field Box -->
+                <div class="win95-inset bg-white p-4 flex-1 flex flex-col justify-center items-center relative overflow-hidden min-h-[220px]" id="bananaClickZone">
+                    <div class="crt-scanlines"></div>
+                    <div class="absolute inset-0 opacity-[0.03] pointer-events-none" style="background-image: radial-gradient(#000 20%, transparent 20%), radial-gradient(#000 20%, transparent 20%); background-size: 8px 8px; background-position: 0 0, 4px 4px;"></div>
+                    
+                    <!-- The Big Clickable Banana Emoji -->
+                    <div id="giantBanana" class="text-8xl md:text-9xl cursor-pointer select-none z-10 banana-shadow banana-active transition-transform duration-75 active:scale-90 transform-gpu" style="filter: drop-shadow(0px 8px 0px rgba(0,0,0,0.15));">
+                        🍌
+                    </div>
+
+                    <!-- FLOATING GLITCH BANANA (CORRUPT EVENT) -->
+                    <div id="glitchBananaElement" class="absolute hidden z-20 glitch-banana text-5xl select-none" style="top: 20%; left: 30%;">
+                        ⚡🍌⚡
+                    </div>
+                </div>
+
+                <div class="text-[10px] text-gray-600 font-bold mt-2 text-center bg-[#b0b0b0] py-1 border border-white">
+                    COMPRESSION FLUID LEVEL: <span id="clickPowerDisplay" class="text-black font-mono">+1</span> PER REVOLUTION
+                </div>
+            </div>
+
+            <!-- Right: Stats & Progression Tabs Module (7 columns) -->
+            <div class="md:col-span-7 flex flex-col bg-[#c0c0c0]">
+                
+                <!-- Tab Headers -->
+                <div class="flex items-end -mb-[2px] z-10 pl-1">
+                    <button id="tab-upgrades" onclick="switchTab('upgrades')" class="win95-tab win95-tab-active">Upgrades.dll</button>
+                    <button id="tab-market" onclick="switchTab('market')" class="win95-tab win95-tab-inactive">WallPeeler_Street.exe</button>
+                    <button id="tab-achievements" onclick="switchTab('achievements')" class="win95-tab win95-tab-inactive">Rewards.sys</button>
+                    <button id="tab-stats" onclick="switchTab('stats')" class="win95-tab win95-tab-inactive">Telemetry.log</button>
+                </div>
+
+                <!-- Tab Container Content Box -->
+                <div class="win95-outset bg-[#c0c0c0] p-3 flex-1 flex flex-col min-h-[350px]">
+                    
+                    <!-- TAB 1: UPGRADES -->
+                    <div id="content-upgrades" class="flex-1 flex flex-col">
+                        <p class="text-xs text-black font-bold mb-2">Configure Peripheral Industrial Hardware Expansion Devices:</p>
+                        <div class="win95-inset bg-white p-1 flex-1 overflow-y-auto max-h-[280px]" id="upgradesContainer">
+                            <!-- Dynamically Rendered Retroware Upgrades -->
+                        </div>
+                        <p class="text-[9px] text-gray-600 mt-2 font-bold bg-[#dfdfdf] p-1 border border-white">ℹ️ NOTE: ROW CLICK ENTIRETY CAPTURED TO INITIATE UPGRADE ROUTINES.</p>
+                    </div>
+
+                    <!-- TAB 2: STOCK MARKET -->
+                    <div id="content-market" class="flex-1 flex flex-col hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <p class="text-xs text-black font-bold">MicroFruit Stock Exchange (Realtime):</p>
+                            <span class="text-[9px] bg-black text-green-400 font-mono px-2 py-0.5">REFRESH: 3s</span>
+                        </div>
+                        <div class="win95-inset bg-gray-100 p-2 flex-1 flex flex-col gap-2">
+                            
+                            <!-- Real-time CRT Ticker Graph -->
+                            <div class="win95-inset bg-black p-1 relative">
+                                <canvas id="stockChart" class="w-full h-24 block bg-black"></canvas>
+                            </div>
+                            
+                            <!-- Stock Market Header -->
+                            <div class="grid grid-cols-4 gap-1 text-[10px] text-gray-700 font-bold border-b border-gray-400 pb-1">
+                                <span>SYMBOL</span>
+                                <span class="text-right">PRICE (🍌)</span>
+                                <span class="text-right">OWNED</span>
+                                <span class="text-right">PORTFOLIO</span>
+                            </div>
+                            
+                            <!-- Stock Listings -->
+                            <div id="stocksContainer" class="space-y-1 flex-1 overflow-y-auto max-h-[110px]">
+                                <!-- Dynamically Rendered Stocks -->
+                            </div>
+
+                            <div class="border-t border-gray-400 pt-2 flex justify-between items-center text-xs font-mono text-black">
+                                <span>PORTFOLIO_GAIN: <span id="portfolioProfit" class="font-bold text-green-700">0</span> 🍌</span>
+                                <span class="text-[10px] text-gray-500 font-sans">Trading uses liquid bananas as base currency</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: ACHIEVEMENTS -->
+                    <div id="content-achievements" class="flex-1 flex flex-col hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <p class="text-xs text-black font-bold">Unlocking Milestone Registers:</p>
+                            <span id="achievementRatio" class="text-xs bg-[#c0c0c0] px-2 py-0.5 win95-inset font-bold font-mono">0/8</span>
+                        </div>
+                        <div class="win95-inset bg-white p-1 flex-1 overflow-y-auto max-h-[280px]" id="achievementsContainer">
+                            <!-- Achievements listing -->
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: STATS -->
+                    <div id="content-stats" class="flex-1 flex flex-col hidden">
+                        <p class="text-xs text-black font-bold mb-2">Diagnostic Hardware Statistics:</p>
+                        <div class="win95-inset bg-white p-3 flex-1 overflow-y-auto text-xs font-mono space-y-2 text-black">
+                            <div class="flex justify-between border-b border-dotted border-gray-400 pb-1">
+                                <span>LIFETIME_HARVEST_QTY:</span>
+                                <span id="lifetimeDisplay" class="font-bold">0</span>
+                            </div>
+                            <div class="flex justify-between border-b border-dotted border-gray-400 pb-1">
+                                <span>USER_CLICK_EVENTS:</span>
+                                <span id="totalClicksDisplay" class="font-bold">0</span>
+                            </div>
+                            <div class="flex justify-between border-b border-dotted border-gray-400 pb-1">
+                                <span>STOCK_TRADES_EXECUTED:</span>
+                                <span id="stockTradesDisplay" class="font-bold text-blue-800">0</span>
+                            </div>
+                            <div class="flex justify-between border-b border-dotted border-gray-400 pb-1">
+                                <span>Y2K_OVERCLOCK_EVENTS:</span>
+                                <span id="overclocksDisplay" class="font-bold text-red-700">0</span>
+                            </div>
+                            <div class="flex justify-between border-b border-dotted border-gray-400 pb-1">
+                                <span>POPUP_ADS_CLAIMED:</span>
+                                <span id="popupsClaimedDisplay" class="font-bold text-yellow-600">0</span>
+                            </div>
+                            <div class="flex justify-between border-b border-dotted border-gray-400 pb-1">
+                                <span>SYSTEM_AUDIO_SETTING:</span>
+                                <span id="audioLogStatus" class="font-bold text-green-700">ENABLED</span>
+                            </div>
+                            <div class="flex justify-between border-b border-dotted border-gray-400 pb-1">
+                                <span>KERNEL_VERSION:</span>
+                                <span class="font-bold">Win95-BUILD-950-CONSOLIDATED</span>
+                            </div>
+                            <div class="p-2 bg-[#dfdfdf] win95-inset text-[10px] text-gray-600 mt-2 leading-relaxed font-sans">
+                                <strong>PRO-TIP:</strong> Hit the <strong>[SPACEBAR]</strong> on your terminal to harvest bananas. Keep an eye out for golden glitches!
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- POPUP SKETCHY AD -->
+        <div id="popup-ad" class="absolute win95-outset bg-[#c0c0c0] w-56 p-1 shadow-2xl hidden select-none z-[90]" style="top: 120px; left: 80px;">
+            <div class="win95-titlebar flex items-center justify-between p-0.5 font-bold text-[9px]">
+                <span class="flex items-center gap-1">🌐 INCOMING TRANSMISSION</span>
+                <button class="win95-title-btn" onclick="closePopupAd()">X</button>
+            </div>
+            <div class="p-2.5 bg-[#ffffcc] border border-gray-400 text-center flex flex-col items-center">
+                <span class="text-xl mb-0.5">🎁</span>
+                <h5 class="text-[11px] font-bold text-red-600 font-mono uppercase">! REWARD NOTIFY !</h5>
+                <p id="popup-text" class="text-[9px] text-black mt-0.5 font-bold leading-tight">CLICK ME FOR FREE 3X TURBO CLICK BUFFER SPEED MULTIPLIER BOOST (15s)!</p>
+                <button class="win95-btn text-[9px] font-bold mt-2 bg-red-600 text-white p-1" onclick="claimAdReward()">CLAIM CASH VALUE</button>
+            </div>
+        </div>
+
+        <!-- Footer status bar -->
+        <div class="bg-[#c0c0c0] border-t border-t-[#808080] p-1 grid grid-cols-3 gap-2 text-xs text-black select-none font-medium mt-auto shrink-0">
+            <div class="win95-inset px-2 py-0.5 truncate bg-[#dfdfdf]">Status: Operational Ledger</div>
+            <div class="win95-inset px-2 py-0.5 truncate bg-[#dfdfdf] flex justify-between">
+                <span>Shares: <span id="trayShares">0</span></span>
+                <span>BNNA Price: $<span id="traySharePrice">10.00</span></span>
+            </div>
+            <div class="win95-inset px-2 py-0.5 truncate bg-[#dfdfdf]" id="statusBarBps">0.0 BPS</div>
+        </div>
+
+    </div>
+
+    <!-- RETRO RUN SYSTEM INJECTION ROUTINE INPUT DIALOGUE -->
+    <div id="runModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-[99999] p-4">
+        <div class="win95-outset bg-[#c0c0c0] w-full max-w-sm flex flex-col">
+            <div class="win95-titlebar flex items-center justify-between p-1 font-bold text-xs select-none">
+                <span>Run System Injection Routine...</span>
+                <button class="win95-title-btn" onclick="toggleRunPrompt(false)">X</button>
+            </div>
+            <div class="p-4 flex flex-col gap-2 text-xs text-black">
+                <div class="flex gap-2">
+                    <span class="text-3xl select-none shrink-0">🏃</span>
+                    <div class="flex-1 space-y-1.5">
+                        <p class="font-bold">Type hardware operation commands to execute code:</p>
+                        <p class="text-[10px] text-gray-500">Inputs: FREEBANANAS, TURBO, CRASHNOW, PEELYMONEY</p>
+                    </div>
+                </div>
+                <input type="text" id="runInput" class="win95-inset bg-white text-black px-2 py-1 outline-none text-xs font-mono w-full uppercase mt-2" placeholder="COMMAND.EXE">
+            </div>
+            <div class="p-2 border-t border-t-white flex justify-end gap-2">
+                <button class="win95-btn font-bold text-xs min-w-[60px]" onclick="executeRunCommand()">Execute</button>
+                <button class="win95-btn font-bold text-xs min-w-[60px]" onclick="toggleRunPrompt(false)">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM REGISTRY FORMAT MODAL -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-[99999] p-4">
+        <div class="win95-outset bg-[#c0c0c0] w-full max-w-sm flex flex-col">
+            <div class="win95-titlebar flex items-center justify-between p-1 font-bold text-xs select-none">
+                <span>Format Device Registry...</span>
+                <button class="win95-title-btn" onclick="closeConfirmModal(false)">X</button>
+            </div>
+            <div class="p-4 flex gap-3 text-xs text-black">
+                <span class="text-3xl select-none shrink-0">🗑️</span>
+                <div class="space-y-1.5 flex-1">
+                    <p class="font-bold">Erase Core Device Ledger Allocation?</p>
+                    <p class="text-gray-600 leading-relaxed">WARNING: This deployment clears all collected stockpiles, industrial infrastructure counts, and portfolio records. Proceed?</p>
+                </div>
+            </div>
+            <div class="p-2 border-t border-t-white flex justify-end gap-2">
+                <button class="win95-btn font-bold text-xs min-w-[60px]" onclick="closeConfirmModal(true)">Yes</button>
+                <button class="win95-btn font-bold text-xs min-w-[60px]" onclick="closeConfirmModal(false)">No</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RETRO ABOUT DIALOGUE WINDOW MODAL -->
+    <div id="aboutModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-[99999] p-4">
+        <div class="win95-outset bg-[#c0c0c0] w-full max-w-sm flex flex-col">
+            <div class="win95-titlebar flex items-center justify-between p-1 font-bold text-xs select-none">
+                <span>About Banana Clicker</span>
+                <button class="win95-title-btn" onclick="closeAboutModal()">X</button>
+            </div>
+            <div class="p-4 flex gap-3 text-xs text-black">
+                <span class="text-4xl select-none shrink-0">💻</span>
+                <div class="space-y-1.5 flex-1">
+                    <p class="font-bold">Banana Clicker Supreme Edition v4.0</p>
+                    <p class="text-gray-600">Microsoft Fruit Operating System v1.0</p>
+                    <p class="text-gray-600">Copyright &copy; 1995-1996 MicroFruit Corp.</p>
+                    <p class="text-[10px] text-gray-500 pt-2 leading-relaxed border-t border-gray-400">This software is licensed under the terms of retro gaming agreements to peel local bananas at extreme automation frequencies.</p>
+                </div>
+            </div>
+            <div class="p-2 border-t border-t-white flex justify-end">
+                <button class="win95-btn font-bold text-xs" onclick="closeAboutModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BLUE SCREEN OF DEATH ERROR SALVAGE GAME SCREEN -->
+    <div id="bsodScreen" class="fixed inset-0 bg-[#0000aa] z-[999999] hidden flex-col justify-between text-white p-8 font-mono select-none text-xs leading-relaxed">
+        <div>
+            <div class="bg-white text-[#0000aa] px-2 py-0.5 inline-block font-bold mb-4">Windows 95 REGISTRY_FLOW_OVERFLOW</div>
+            <p class="text-base font-bold mb-3">A fatal data allocation buffer bottleneck has interrupted organic core calculations.</p>
+            <p class="mb-2">* Hit the keyboard <span class="bg-white text-black px-1 font-bold">ANY KEY</span> or fill out the hardware salvage prompt down below.</p>
+            <p class="mb-2">* Confirming a successful bypass grants an active <span class="text-yellow-300 font-bold">50% System Rescue Stockpile Bonus</span>.</p>
+            
+            <div class="win95-inset bg-[#000000]/30 p-4 max-w-sm mt-6">
+                <p class="text-yellow-300 font-bold uppercase mb-1">Rescue Telemetry Interface:</p>
+                <p id="bsodInstruction">Type uppercase security bypass vector: <span class="bg-white text-blue-900 px-1 font-bold font-mono tracking-wider" id="bsodWord">POTASSIUM</span></p>
+                <input type="text" id="bsodInput" class="bg-transparent border-b border-white outline-none font-bold text-green-300 uppercase mt-2 w-full font-mono text-sm tracking-widest" placeholder="TYPE DEPLOY WORD" autofocus>
+            </div>
+        </div>
+        <div>
+            <button class="win95-btn bg-[#c0c0c0] border-2 border-white text-black font-sans hover:bg-gray-200 mt-4 px-4 py-2" onclick="rebootSystemAndSalvage()">
+                Recharge Core Drivers & Hot Boot
+            </button>
+        </div>
+    </div>
+
+    <!-- SHUTDOWN SCREEN (SAFE TO TURN OFF) OVERLAY -->
+    <div id="shutdownScreen" class="fixed inset-0 bg-[#000000] z-[999999] hidden flex-col items-center justify-center text-center p-6 select-none font-mono">
+        <p class="text-[#c00000] text-3xl font-bold tracking-wider mb-6">It is now safe</p>
+        <p class="text-[#ff5500] text-2xl font-bold tracking-wide">to turn off your terminal.</p>
+        <button class="win95-btn mt-12 bg-gray-900 border-2 border-white text-white font-mono hover:bg-gray-800" onclick="restartComputer()">
+            Click to reboot terminal
+        </button>
+    </div>
+
+    <!-- Scripts and Logic -->
+    <script>
+        // Core Game State Variables
+        let gameState = {
+            bananas: 0,
+            lifetimeBananas: 0,
+            totalClicks: 0,
+            clickPower: 1,
+            soundEnabled: true,
+            stockTrades: 0,
+            overclocksTriggered: 0,
+            popupsClaimed: 0,
+            portfolioProfit: 0,
+            stocks: {
+                BNNA: { symbol: 'BNNA', name: 'Banana Corp', price: 10, owned: 0, avgBuyPrice: 0 },
+                CQTA: { symbol: 'CQTA', name: 'ChiquitaSoft', price: 45, owned: 0, avgBuyPrice: 0 },
+                APPL: { symbol: 'APPL', name: 'Actual Apples', price: 150, owned: 0, avgBuyPrice: 0 }
+            },
+            upgrades: {
+                autoClicker: {
+                    id: 'autoClicker',
+                    name: 'Helper Monkey',
+                    description: 'Peels bananas for you.',
+                    baseCost: 15,
+                    cost: 15,
+                    count: 0,
+                    bpsMultiplier: 0.2,
+                    emoji: '🐒'
+                },
+                bananaTree: {
+                    id: 'bananaTree',
+                    name: 'Wild Banana Tree',
+                    description: 'Produces organic fruit.',
+                    baseCost: 100,
+                    cost: 100,
+                    count: 0,
+                    bpsMultiplier: 1,
+                    emoji: '🌴'
+                },
+                bananaCart: {
+                    id: 'bananaCart',
+                    name: 'Delivery Cart',
+                    description: 'Transports crates to market.',
+                    baseCost: 1100,
+                    cost: 1100,
+                    count: 0,
+                    bpsMultiplier: 8,
+                    emoji: '🛒'
+                },
+                dialUpModem: {
+                    id: 'dialUpModem',
+                    name: 'Dial-up Modem 56K',
+                    description: 'Sends screaming digital handshake streams.',
+                    baseCost: 4500,
+                    cost: 4500,
+                    count: 0,
+                    bpsMultiplier: 25,
+                    emoji: '📞'
+                },
+                bananaFactory: {
+                    id: 'bananaFactory',
+                    name: 'Peeling Facility',
+                    description: 'Industrial automated plant.',
+                    baseCost: 12000,
+                    cost: 12000,
+                    count: 0,
+                    bpsMultiplier: 85,
+                    emoji: '🏭'
+                },
+                pentiumProcessor: {
+                    id: 'pentiumProcessor',
+                    name: 'Pentium Core',
+                    description: '1995 Pentium core splits peels atomically.',
+                    baseCost: 85000,
+                    cost: 85000,
+                    count: 0,
+                    bpsMultiplier: 260,
+                    emoji: '💾'
+                },
+                y2kPortal: {
+                    id: 'y2kPortal',
+                    name: 'Y2K Temporal Rift',
+                    description: 'Siphons future bananas from 1999.',
+                    baseCost: 650000,
+                    cost: 650000,
+                    count: 0,
+                    bpsMultiplier: 1400,
+                    emoji: '⏳'
+                },
+                superPeeler: {
+                    id: 'superPeeler',
+                    name: 'Golden Upgrade',
+                    description: 'Boost manual clicking power directly.',
+                    baseCost: 50,
+                    cost: 50,
+                    count: 0,
+                    isClickPower: true,
+                    emoji: '✨'
+                }
+            },
+            achievements: [
+                { id: 'first_click', name: 'First Harvest', desc: 'Click the big banana once.', unlocked: false, icon: '🍌' },
+                { id: 'banana_hoarder', name: 'Premium Hoarder', desc: 'Reach 1,000 lifetime bananas.', unlocked: false, icon: '📦' },
+                { id: 'automation_era', name: 'Industrial Tycoon', desc: 'Own at least 5 Helper Monkeys.', unlocked: false, icon: '⚙️' },
+                { id: 'banana_god', name: 'Yellow Royalty', desc: 'Reach 100 Bananas Per Second.', unlocked: false, icon: '👑' },
+                { id: 'turbo_charger', name: 'Pop-up Pioneer', desc: 'Claim a 3x Turbo Click Boost from a sketchy system ad transmission.', unlocked: false, icon: '⚡' },
+                { id: 'day_trader', name: 'Wall Street Legend', desc: 'Execute your first stock trade.', unlocked: false, icon: '📈' },
+                { id: 'glitch_exploiter', name: 'Y2K Hacker', desc: 'Trigger a Glitch Overclock event.', unlocked: false, icon: '👾' },
+                { id: 'banana_millionaire', name: 'Capitalist Overlord', desc: 'Reach 1,000,000 lifetime bananas.', unlocked: false, icon: '🏦' }
+            ]
+        };
+
+        // Realtime Stock Price History Arrays
+        const maxHistoryLength = 40;
+        let stockHistory = {
+            BNNA: Array.from({length: 20}, (_, i) => Math.max(1, Math.round(10 * (1 + (Math.sin(i / 3) * 0.2))))),
+            CQTA: Array.from({length: 20}, (_, i) => Math.max(1, Math.round(45 * (1 + (Math.cos(i / 4) * 0.15))))),
+            APPL: Array.from({length: 20}, (_, i) => Math.max(1, Math.round(150 * (1 + (Math.sin(i / 5) * 0.1)))))
+        };
+
+        // System state tracking
+        let activeMultiplier = 1;
+        let clickMultiplier = 1;
+        let overclockTimer = 0;
+        let turboTimer = null;
+        let isBsodActive = false;
+        let confirmCallback = null;
+        let activeTabId = 'upgrades';
+
+        // DOM elements
+        const bananaCountEl = document.getElementById('bananaCount');
+        const bpsCountEl = document.getElementById('bpsCount');
+        const statusBarBps = document.getElementById('statusBarBps');
+        const clickPowerDisplayEl = document.getElementById('clickPowerDisplay');
+        const totalClicksDisplayEl = document.getElementById('totalClicksDisplay');
+        const stockTradesDisplayEl = document.getElementById('stockTradesDisplay');
+        const overclocksDisplayEl = document.getElementById('overclocksDisplay');
+        const popupsClaimedDisplayEl = document.getElementById('popupsClaimedDisplay');
+        const lifetimeDisplayEl = document.getElementById('lifetimeDisplay');
+        const upgradesContainer = document.getElementById('upgradesContainer');
+        const achievementsContainer = document.getElementById('achievementsContainer');
+        const stocksContainer = document.getElementById('stocksContainer');
+        const portfolioProfitEl = document.getElementById('portfolioProfit');
+        const achievementRatioEl = document.getElementById('achievementRatio');
+        const bananaClickZone = document.getElementById('bananaClickZone');
+        const aboutModal = document.getElementById('aboutModal');
+        const shutdownScreen = document.getElementById('shutdownScreen');
+        const audioLogStatus = document.getElementById('audioLogStatus');
+        const popupAd = document.getElementById('popup-ad');
+        const popupText = document.getElementById('popup-text');
+        const runModal = document.getElementById('runModal');
+        const runInput = document.getElementById('runInput');
+        const confirmModal = document.getElementById('confirmModal');
+        const trayShares = document.getElementById('trayShares');
+        const traySharePrice = document.getElementById('traySharePrice');
+        const glitchBananaElement = document.getElementById('glitchBananaElement');
+        const readoutScreen = document.getElementById('readoutScreen');
+        const overclockBanner = document.getElementById('overclockBanner');
+
+        // Web Audio Synthesizer helper
+        function playSynthesizedSound(type) {
+            if (!gameState.soundEnabled) return;
+            
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                const now = audioCtx.currentTime;
+                
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(380, now);
+                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+                    gainNode.gain.setValueAtTime(0.12, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start();
+                    osc.stop(now + 0.11);
+                } else if (type === 'buy') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(290, now);
+                    osc.frequency.setValueAtTime(440, now + 0.08);
+                    gainNode.gain.setValueAtTime(0.06, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.005, now + 0.3);
+                    osc.start();
+                    osc.stop(now + 0.32);
+                } else if (type === 'modem') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(440, now);
+                    for (let t = 0.2; t < 1.0; t += 0.08) {
+                        osc.frequency.setValueAtTime(800 + Math.random() * 1500, now + t);
+                    }
+                    gainNode.gain.setValueAtTime(0.04, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+                    osc.start();
+                    osc.stop(now + 1.2);
+                } else if (type === 'sell') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(587.3, now + 0.08);
+                    gainNode.gain.setValueAtTime(0.05, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.005, now + 0.2);
+                    osc.start();
+                    osc.stop(now + 0.22);
+                } else if (type === 'glitch') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.setValueAtTime(220, now + 0.1);
+                    gainNode.gain.setValueAtTime(0.15, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start();
+                    osc.stop(now + 0.45);
+                } else if (type === 'popup') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(750, now);
+                    gainNode.gain.setValueAtTime(0.06, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.start();
+                    osc.stop(now + 0.15);
+                } else if (type === 'achievement') {
+                    osc.type = 'triangle';
+                    const scale = [261.6, 329.6, 392.0, 523.3, 659.3];
+                    scale.forEach((freq, index) => {
+                        osc.frequency.setValueAtTime(freq, now + (index * 0.08));
+                    });
+                    gainNode.gain.setValueAtTime(0.1, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                    osc.start();
+                    osc.stop(now + 0.65);
+                }
+            } catch (e) {
+                console.warn("Audio Context blocked.");
+            }
+        }
+
+        // Initialize Local Storage
+        function loadGame() {
+            const savedState = localStorage.getItem('bananaClickerConsolidated_v4');
+            if (savedState) {
+                try {
+                    const parsed = JSON.parse(savedState);
+                    gameState.bananas = parsed.bananas || 0;
+                    gameState.lifetimeBananas = parsed.lifetimeBananas || 0;
+                    gameState.totalClicks = parsed.totalClicks || 0;
+                    gameState.clickPower = parsed.clickPower || 1;
+                    gameState.soundEnabled = parsed.soundEnabled !== undefined ? parsed.soundEnabled : true;
+                    gameState.stockTrades = parsed.stockTrades || 0;
+                    gameState.overclocksTriggered = parsed.overclocksTriggered || 0;
+                    gameState.popupsClaimed = parsed.popupsClaimed || 0;
+                    gameState.portfolioProfit = parsed.portfolioProfit || 0;
+                    
+                    if (parsed.stocks) {
+                        for (const sym in parsed.stocks) {
+                            if (gameState.stocks[sym]) {
+                                gameState.stocks[sym].owned = parsed.stocks[sym].owned || 0;
+                                gameState.stocks[sym].avgBuyPrice = parsed.stocks[sym].avgBuyPrice || 0;
+                            }
+                        }
+                    }
+
+                    if (parsed.upgrades) {
+                        for (const key in parsed.upgrades) {
+                            if (gameState.upgrades[key]) {
+                                gameState.upgrades[key].count = parsed.upgrades[key].count || 0;
+                                gameState.upgrades[key].cost = parsed.upgrades[key].cost || gameState.upgrades[key].baseCost;
+                            }
+                        }
+                    }
+
+                    if (parsed.achievements) {
+                        parsed.achievements.forEach(item => {
+                            const index = gameState.achievements.findIndex(a => a.id === item.id);
+                            if (index !== -1) {
+                                gameState.achievements[index].unlocked = item.unlocked;
+                            }
+                        });
+                    }
+                } catch(e) {
+                    console.error("Could not parse saved data. Resetting.", e);
+                }
+            }
+            updateUI();
+        }
+
+        function saveGame() {
+            localStorage.setItem('bananaClickerConsolidated_v4', JSON.stringify(gameState));
+        }
+
+        // Helper calculations
+        function getBananasPerSecond() {
+            let totalBps = 0;
+            for (const key in gameState.upgrades) {
+                const upg = gameState.upgrades[key];
+                if (!upg.isClickPower) {
+                    totalBps += upg.count * upg.bpsMultiplier;
+                }
+            }
+            return parseFloat((totalBps * activeMultiplier).toFixed(1));
+        }
+
+        function getClickPower() {
+            const baseClick = 1 + (gameState.upgrades.superPeeler.count * 2);
+            return baseClick * activeMultiplier * clickMultiplier;
+        }
+
+        // Render Upgrades List (Clicks anywhere on the card row trigger buyUpgrade)
+        function renderUpgrades() {
+            upgradesContainer.innerHTML = '';
+            for (const key in gameState.upgrades) {
+                const upg = gameState.upgrades[key];
+                const canAfford = gameState.bananas >= upg.cost;
+                
+                let benefitText = '';
+                if (upg.isClickPower) {
+                    benefitText = `+2 Click power`;
+                } else {
+                    benefitText = `+${upg.bpsMultiplier} BPS`;
+                }
+
+                const itemHTML = `
+                    <div onclick="buyUpgrade('${upg.id}')" 
+                         class="upgrade-row flex items-center justify-between p-2 border-b border-dotted border-gray-400 text-black ${canAfford ? 'hover:bg-slate-200 cursor-pointer active:bg-slate-300 bg-white' : 'opacity-60 cursor-not-allowed bg-gray-50'} transition-colors select-none"
+                         title="Click anywhere on row layout to install">
+                        <div class="flex items-center gap-3 pointer-events-none min-w-0">
+                            <div class="upgrade-icon w-9 h-9 rounded-none bg-[#c0c0c0] win95-outset flex items-center justify-center text-xl shrink-0" style="border-width: 1.5px;">
+                                ${upg.emoji}
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="font-bold text-xs truncate text-black">${upg.name} <span class="font-normal text-gray-500">(${upg.count} owned)</span></h4>
+                                <p class="text-[10px] text-gray-600 truncate max-w-[210px] sm:max-w-xs mt-0.5">${upg.description}</p>
+                                <span class="text-[9px] text-[#000080] font-bold tracking-wider">${benefitText}</span>
+                            </div>
+                        </div>
+                        
+                        <button onclick="event.stopPropagation(); buyUpgrade('${upg.id}')" class="win95-btn text-xs font-bold px-3 py-1.5 min-w-[85px] pointer-events-none"
+                                ${!canAfford ? 'disabled' : ''}>
+                            🍌 ${Math.floor(upg.cost).toLocaleString()}
+                        </button>
+                    </div>
+                `;
+                upgradesContainer.insertAdjacentHTML('beforeend', itemHTML);
+            }
+        }
+
+        // Stock Market Simulation Loop (Random Walk)
+        function updateStockPrices() {
+            if (isBsodActive) return;
+            for (const sym in gameState.stocks) {
+                const stock = gameState.stocks[sym];
+                // Random change between -15% and +16% (slight upward bias)
+                const changePercent = (Math.random() * 31 - 15) / 100;
+                stock.price = Math.max(1, Math.round(stock.price * (1 + changePercent)));
+
+                // Update ticker history
+                if (!stockHistory[sym]) stockHistory[sym] = [];
+                stockHistory[sym].push(stock.price);
+                if (stockHistory[sym].length > maxHistoryLength) {
+                    stockHistory[sym].shift();
+                }
+            }
+            renderStocks();
+            drawStockChart();
+        }
+
+        // Draw Real-time stock trend chart via 2D Canvas context
+        function drawStockChart() {
+            const canvas = document.getElementById('stockChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            // Force strict resize resolution matching client scale
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            // CRT Screen background fill
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, width, height);
+
+            // Draw vintage raster matrix line coordinates
+            ctx.strokeStyle = '#002600';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < width; x += 30) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < height; y += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            // Find global vertical min/max price across active symbols to scale Y correctly
+            let allPrices = [];
+            for (const sym in stockHistory) {
+                allPrices = allPrices.concat(stockHistory[sym]);
+            }
+            const maxPrice = Math.max(...allPrices, 15);
+            const minPrice = Math.max(0, Math.min(...allPrices, 5));
+            const priceRange = (maxPrice - minPrice) || 1;
+
+            const padding = 8;
+            const chartHeight = height - padding * 2;
+            const chartWidth = width - padding * 2;
+
+            const colors = {
+                BNNA: '#fbbf24', // Banana Gold
+                CQTA: '#38bdf8', // Chiquita Blue
+                APPL: '#f87171'  // Apple Red
+            };
+
+            // Plot stock coordinates
+            for (const sym in stockHistory) {
+                const history = stockHistory[sym];
+                if (history.length < 2) continue;
+
+                ctx.strokeStyle = colors[sym];
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+
+                for (let i = 0; i < history.length; i++) {
+                    const val = history[i];
+                    const x = padding + (i / (maxHistoryLength - 1)) * chartWidth;
+                    const y = padding + chartHeight - ((val - minPrice) / priceRange) * chartHeight;
+
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+            }
+
+            // Render simple legend labels in the upper layout area
+            ctx.font = '9px "Courier Prime", monospace';
+            let legendX = 6;
+            for (const sym in colors) {
+                ctx.fillStyle = colors[sym];
+                ctx.fillRect(legendX, 6, 6, 6);
+                ctx.fillStyle = '#00ff00';
+                ctx.fillText(sym, legendX + 10, 12);
+                legendX += 45;
+            }
+        }
+
+        // Render stock tables with portfolios
+        function renderStocks() {
+            stocksContainer.innerHTML = '';
+            let currentUnrealizedGains = 0;
+
+            for (const sym in gameState.stocks) {
+                const stock = gameState.stocks[sym];
+                const totalValue = stock.owned * stock.price;
+                const canBuy = gameState.bananas >= stock.price;
+                const canSell = stock.owned > 0;
+
+                // Live unrealized profit: (current value - purchase spent value)
+                if (stock.owned > 0) {
+                    currentUnrealizedGains += (stock.price - stock.avgBuyPrice) * stock.owned;
+                }
+
+                const stockHTML = `
+                    <div class="grid grid-cols-4 gap-1 items-center p-1.5 border-b border-gray-300 text-xs text-black font-mono">
+                        <div class="font-bold text-blue-900">${stock.symbol} <span class="font-sans text-[8px] block text-gray-500 truncate">${stock.name}</span></div>
+                        <div class="text-right font-bold">${stock.price} 🍌</div>
+                        <div class="text-right text-gray-700">${stock.owned}</div>
+                        <div class="text-right font-bold text-green-800">${totalValue.toLocaleString()} 🍌</div>
+                        
+                        <!-- Actions panel -->
+                        <div class="col-span-4 flex justify-end gap-2 mt-1">
+                            <button onclick="tradeStock('${sym}', 'buy')" class="win95-btn text-[10px] py-0.5 px-2" ${!canBuy ? 'disabled' : ''}>BUY 1</button>
+                            <button onclick="tradeStock('${sym}', 'sell')" class="win95-btn text-[10px] py-0.5 px-2" ${!canSell ? 'disabled' : ''}>SELL 1</button>
+                            <button onclick="tradeStock('${sym}', 'sellAll')" class="win95-btn text-[10px] py-0.5 px-2" ${!canSell ? 'disabled' : ''}>SELL ALL</button>
+                        </div>
+                    </div>
+                `;
+                stocksContainer.insertAdjacentHTML('beforeend', stockHTML);
+            }
+
+            // Combine history stats and current assets to draw profits
+            const netProfit = Math.round(gameState.portfolioProfit + currentUnrealizedGains);
+            portfolioProfitEl.textContent = (netProfit >= 0 ? '+' : '') + netProfit.toLocaleString();
+            if (netProfit >= 0) {
+                portfolioProfitEl.className = 'font-bold text-green-700';
+            } else {
+                portfolioProfitEl.className = 'font-bold text-red-700';
+            }
+
+            // Sync tray indicators (BNNA stock as the master indicator reference)
+            trayShares.textContent = gameState.stocks.BNNA.owned.toLocaleString();
+            traySharePrice.textContent = gameState.stocks.BNNA.price.toFixed(2);
+        }
+
+        window.tradeStock = function(sym, action) {
+            const stock = gameState.stocks[sym];
+            if (action === 'buy') {
+                if (gameState.bananas >= stock.price) {
+                    gameState.bananas -= stock.price;
+                    
+                    // Track moving-average spent to correctly calculate realized portfolio stats
+                    const totalSpent = (stock.owned * stock.avgBuyPrice) + stock.price;
+                    stock.owned++;
+                    stock.avgBuyPrice = totalSpent / stock.owned;
+                    
+                    gameState.stockTrades++;
+                    playSynthesizedSound('buy');
+                }
+            } else if (action === 'sell') {
+                if (stock.owned > 0) {
+                    gameState.bananas += stock.price;
+                    
+                    // Realize profits on share disposal
+                    const realizedProfit = stock.price - stock.avgBuyPrice;
+                    gameState.portfolioProfit += realizedProfit;
+                    
+                    stock.owned--;
+                    if (stock.owned === 0) stock.avgBuyPrice = 0;
+                    
+                    gameState.stockTrades++;
+                    playSynthesizedSound('sell');
+                }
+            } else if (action === 'sellAll') {
+                if (stock.owned > 0) {
+                    const returnYield = stock.owned * stock.price;
+                    gameState.bananas += returnYield;
+                    
+                    // Realize massive bulk sale profit
+                    const realizedProfit = (stock.price - stock.avgBuyPrice) * stock.owned;
+                    gameState.portfolioProfit += realizedProfit;
+                    
+                    stock.owned = 0;
+                    stock.avgBuyPrice = 0;
+                    
+                    gameState.stockTrades++;
+                    playSynthesizedSound('sell');
+                }
+            }
+            checkAchievements();
+            updateUI();
+            saveGame();
+        };
+
+        // Render Achievements Panel with classic list checkbox look
+        function renderAchievements() {
+            achievementsContainer.innerHTML = '';
+            let unlockedCount = 0;
+            
+            gameState.achievements.forEach(ach => {
+                if (ach.unlocked) unlockedCount++;
+                const achHTML = `
+                    <div class="flex items-start gap-2.5 p-2 border-b border-dotted border-gray-400 text-black text-xs hover:bg-gray-50">
+                        <input type="checkbox" ${ach.unlocked ? 'checked' : ''} disabled class="accent-[#000080] shrink-0 mt-0.5">
+                        <span class="text-xl select-none leading-none shrink-0">${ach.icon}</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold ${ach.unlocked ? 'text-black' : 'text-gray-400'}" style="font-family: inherit;">${ach.name}</p>
+                            <p class="text-[10px] text-gray-500 leading-tight mt-0.5">${ach.desc}</p>
+                        </div>
+                    </div>
+                `;
+                achievementsContainer.insertAdjacentHTML('beforeend', achHTML);
+            });
+
+            achievementRatioEl.textContent = `${unlockedCount}/${gameState.achievements.length}`;
+        }
+
+        // Perform Purchase of Upgrades (Click-anywhere action target callback)
+        window.buyUpgrade = function(id) {
+            const upg = gameState.upgrades[id];
+            if (gameState.bananas >= upg.cost) {
+                gameState.bananas -= upg.cost;
+                upg.count++;
+                
+                // Classic exponential price scaling
+                upg.cost = Math.floor(upg.baseCost * Math.pow(1.15, upg.count));
+                
+                gameState.clickPower = getClickPower();
+                
+                playSynthesizedSound(id === 'dialUpModem' ? 'modem' : 'buy');
+                checkAchievements();
+                updateUI();
+                saveGame();
+            }
+        };
+
+        // Click Coordinate Particles
+        function createClickParticle(e, value) {
+            const particle = document.createElement('div');
+            particle.className = 'click-particle font-bold text-sm text-[#000000] bg-[#ffffcc] border border-black px-1.5 py-0.5 z-50 shadow';
+            particle.innerHTML = `🍌 +${value}`;
+            
+            const bounds = bananaClickZone.getBoundingClientRect();
+            let x, y;
+            
+            if (e && e.clientX && e.clientY) {
+                x = e.clientX - bounds.left;
+                y = e.clientY - bounds.top;
+            } else {
+                x = bounds.width / 2;
+                y = bounds.height / 2;
+            }
+            
+            particle.style.left = `${x}px`;
+            particle.style.top = `${y}px`;
+            
+            bananaClickZone.appendChild(particle);
+            
+            setTimeout(() => {
+                particle.remove();
+            }, 700);
+        }
+
+        function clickBanana(e) {
+            if (isBsodActive) return;
+            const gain = getClickPower();
+            gameState.bananas += gain;
+            gameState.lifetimeBananas += gain;
+            gameState.totalClicks++;
+
+            createClickParticle(e, gain);
+            playSynthesizedSound('click');
+
+            // Bevel squish
+            const bananaSvg = document.getElementById('giantBanana');
+            bananaSvg.classList.add('banana-active');
+            setTimeout(() => {
+                bananaSvg.classList.remove('banana-active');
+            }, 80);
+
+            // Random crash event parameter checks (0.12% probability trigger)
+            if (Math.random() < 0.0012 && gameState.lifetimeBananas > 600) {
+                triggerBsodError();
+            }
+            // Random popup tracking (0.5% rate)
+            if (Math.random() < 0.005) {
+                spawnPopupAd();
+            }
+
+            checkAchievements();
+            updateUI();
+            saveGame();
+        }
+
+        // Sketchy Popup Marketing rewards
+        window.spawnPopupAd = function() {
+            if (isBsodActive) return;
+            const x = Math.floor(Math.random() * (window.innerWidth - 240));
+            const y = Math.floor(Math.random() * (window.innerHeight - 200));
+            popupAd.style.left = `${x}px`;
+            popupAd.style.top = `${y}px`;
+            popupAd.classList.remove('hidden');
+            playSynthesizedSound('popup');
+        };
+
+        window.closePopupAd = function() {
+            popupAd.classList.add('hidden');
+        };
+
+        window.claimAdReward = function() {
+            closePopupAd();
+            clickMultiplier = 3;
+            gameState.popupsClaimed++;
+            document.getElementById('turboIndicator').classList.remove('hidden');
+            playSynthesizedSound('achievement');
+
+            if (turboTimer) clearTimeout(turboTimer);
+            turboTimer = setTimeout(() => {
+                clickMultiplier = 1;
+                document.getElementById('turboIndicator').classList.add('hidden');
+                updateUI();
+            }, 15000);
+            
+            checkAchievements();
+            updateUI();
+            saveGame();
+        };
+
+        // BSOD Game Routine implementation
+        function triggerBsodError() {
+            isBsodActive = true;
+            document.getElementById('bsodScreen').classList.remove('hidden');
+            document.getElementById('bsodScreen').classList.add('flex');
+            document.getElementById('bsodInput').value = "";
+            document.getElementById('bsodInput').focus();
+            playSynthesizedSound('popup');
+        }
+
+        window.rebootSystemAndSalvage = function() {
+            const check = document.getElementById('bsodInput').value.trim().toUpperCase();
+            if (check === "POTASSIUM") {
+                const bonus = Math.floor(gameState.bananas * 0.5) || 50;
+                gameState.bananas += bonus;
+                gameState.lifetimeBananas += bonus;
+                isBsodActive = false;
+                document.getElementById('bsodScreen').classList.add('hidden');
+                document.getElementById('bsodScreen').classList.remove('flex');
+                playSynthesizedSound('buy');
+                updateUI();
+                saveGame();
+            } else {
+                document.getElementById('bsodInput').focus();
+            }
+        };
+
+        // System Run Command Injection modal controllers
+        window.toggleRunPrompt = function(show) {
+            runModal.style.display = show ? 'flex' : 'none';
+            if (show) {
+                runInput.value = "";
+                runInput.focus();
+            }
+        };
+
+        window.executeRunCommand = function() {
+            const token = runInput.value.trim().toUpperCase();
+            toggleRunPrompt(false);
+            if (token === "FREEBANANAS") {
+                gameState.bananas += 15000;
+                gameState.lifetimeBananas += 15000;
+                playSynthesizedSound('achievement');
+            } else if (token === "TURBO") {
+                claimAdReward();
+            } else if (token === "CRASHNOW") {
+                triggerBsodError();
+            } else if (token === "PEELYMONEY") {
+                gameState.bananas += 100000;
+                gameState.lifetimeBananas += 100000;
+                playSynthesizedSound('achievement');
+            }
+            updateUI();
+            saveGame();
+        };
+
+        // Glitch Overclock Random Event Spawner
+        function spawnGlitchBanana() {
+            const bounds = bananaClickZone.getBoundingClientRect();
+            const x = Math.floor(Math.random() * (bounds.width - 60));
+            const y = Math.floor(Math.random() * (bounds.height - 60));
+            
+            glitchBananaElement.style.left = `${x}px`;
+            glitchBananaElement.style.top = `${y}px`;
+            glitchBananaElement.classList.remove('hidden');
+
+            setTimeout(() => {
+                glitchBananaElement.classList.add('hidden');
+            }, 8000);
+        }
+
+        glitchBananaElement.addEventListener('click', (e) => {
+            e.stopPropagation();
+            glitchBananaElement.classList.add('hidden');
+            
+            gameState.overclocksTriggered++;
+            activeMultiplier = 10;
+            overclockTimer = 15;
+
+            readoutScreen.classList.add('overclocked-active');
+            overclockBanner.classList.remove('hidden');
+            
+            playSynthesizedSound('glitch');
+            checkAchievements();
+            updateUI();
+            saveGame();
+        });
+
+        // Check Milestone states
+        function checkAchievements() {
+            let newlyUnlocked = false;
+
+            gameState.achievements.forEach(ach => {
+                if (!ach.unlocked) {
+                    if (ach.id === 'first_click' && gameState.totalClicks >= 1) {
+                        ach.unlocked = true;
+                        newlyUnlocked = true;
+                    } else if (ach.id === 'banana_hoarder' && gameState.lifetimeBananas >= 1000) {
+                        ach.unlocked = true;
+                        newlyUnlocked = true;
+                    } else if (ach.id === 'automation_era' && gameState.upgrades.autoClicker.count >= 5) {
+                        ach.unlocked = true;
+                        newlyUnlocked = true;
+                    } else if (ach.id === 'banana_god' && getBananasPerSecond() >= 100) {
+                        ach.unlocked = true;
+                        newlyUnlocked = true;
+                    } else if (ach.id === 'turbo_charger' && gameState.popupsClaimed >= 1) {
+                        ach.unlocked = true;
+                        newlyUnlocked = true;
+                    } else if (ach.id === 'day_trader' && gameState.stockTrades >= 1) {
+                        ach.unlocked = true;
+                        newlyUnlocked = true;
+                    } else if (ach.id === 'glitch_exploiter' && gameState.overclocksTriggered >= 1) {
+                        ach.unlocked = true;
+                        newlyUnlocked = true;
+                    } else if (ach.id === 'banana_millionaire' && gameState.lifetimeBananas >= 1000000) {
+                        ach.unlocked = true;
+                        newlyUnlocked = true;
+                    }
+                }
+            });
+
+            if (newlyUnlocked) {
+                playSynthesizedSound('achievement');
+                renderAchievements();
+            }
+        }
+
+        // Interface Tab Changer Logic
+        window.switchTab = function(tabName) {
+            activeTabId = tabName;
+            document.getElementById('content-upgrades').classList.add('hidden');
+            document.getElementById('content-market').classList.add('hidden');
+            document.getElementById('content-achievements').classList.add('hidden');
+            document.getElementById('content-stats').classList.add('hidden');
+            
+            document.getElementById('tab-upgrades').className = 'win95-tab win95-tab-inactive';
+            document.getElementById('tab-market').className = 'win95-tab win95-tab-inactive';
+            document.getElementById('tab-achievements').className = 'win95-tab win95-tab-inactive';
+            document.getElementById('tab-stats').className = 'win95-tab win95-tab-inactive';
+            
+            document.getElementById('content-' + tabName).classList.remove('hidden');
+            document.getElementById('tab-' + tabName).className = 'win95-tab win95-tab-active';
+
+            if (tabName === 'market') {
+                // Instantly sync layout proportions for canvas dimensions on tab switches
+                setTimeout(drawStockChart, 40);
+            }
+        };
+
+        // Redraw telemetry & registry outputs
+        function updateUI() {
+            const formattedTotal = String(Math.floor(gameState.bananas)).padStart(8, '0');
+            bananaCountEl.textContent = formattedTotal;
+
+            const currentBps = getBananasPerSecond();
+            bpsCountEl.textContent = currentBps.toLocaleString();
+            statusBarBps.textContent = `${currentBps.toLocaleString()} BPS`;
+
+            clickPowerDisplayEl.textContent = `+${getClickPower()}`;
+            totalClicksDisplayEl.textContent = gameState.totalClicks.toLocaleString();
+            stockTradesDisplayEl.textContent = gameState.stockTrades.toLocaleString();
+            overclocksDisplayEl.textContent = gameState.overclocksTriggered.toLocaleString();
+            popupsClaimedDisplayEl.textContent = gameState.popupsClaimed.toLocaleString();
+            lifetimeDisplayEl.textContent = Math.floor(gameState.lifetimeBananas).toLocaleString();
+
+            audioLogStatus.textContent = gameState.soundEnabled ? 'ENABLED' : 'MUTED';
+            audioLogStatus.className = gameState.soundEnabled ? 'font-bold text-green-700' : 'font-bold text-red-700';
+            
+            const soundToggleMenu = document.getElementById('soundToggleMenu');
+            if (soundToggleMenu) {
+                soundToggleMenu.textContent = gameState.soundEnabled ? 'Mute Sound' : 'Unmute Sound';
+            }
+
+            renderUpgrades();
+            renderAchievements();
+            renderStocks();
+        }
+
+        // About modal controllers
+        window.openAboutModal = function() {
+            aboutModal.classList.remove('hidden');
+            aboutModal.classList.add('flex');
+        };
+        window.closeAboutModal = function() {
+            aboutModal.classList.add('hidden');
+            aboutModal.classList.remove('flex');
+        };
+
+        // sound controller
+        window.toggleSound = function() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            updateUI();
+            saveGame();
+        };
+
+        // Safe shut down emulation
+        window.triggerShutdown = function() {
+            shutdownScreen.classList.remove('hidden');
+            shutdownScreen.classList.add('flex');
+        };
+
+        window.restartComputer = function() {
+            shutdownScreen.classList.add('hidden');
+            shutdownScreen.classList.remove('flex');
+        };
+
+        // Recycle/Format Progress controller
+        window.triggerWipeRegistryPrompt = function() {
+            confirmModal.style.display = 'flex';
+            confirmCallback = (approve) => {
+                if (approve) {
+                    localStorage.removeItem('bananaClickerConsolidated_v4');
+                    location.reload();
+                }
+            };
+        };
+
+        window.confirmRecycle = function() {
+            triggerWipeRegistryPrompt();
+        };
+
+        window.closeConfirmModal = function(approved) {
+            confirmModal.style.display = 'none';
+            if (confirmCallback) confirmCallback(approved);
+        };
+
+        // Stock Refresh timer loop
+        setInterval(() => {
+            updateStockPrices();
+        }, 3000);
+
+        // Glitch Random Spawn Timer
+        setInterval(() => {
+            if (Math.random() < 0.3) {
+                spawnGlitchBanana();
+            }
+        }, 20000);
+
+        // Core Idle Game Loop (Runs 10 times a second)
+        const ticksPerSecond = 10;
+        setInterval(() => {
+            const bps = getBananasPerSecond();
+            
+            // Check overclock timer
+            if (overclockTimer > 0) {
+                overclockTimer -= (1 / ticksPerSecond);
+                if (overclockTimer <= 0) {
+                    activeMultiplier = 1;
+                    readoutScreen.classList.remove('overclocked-active');
+                    overclockBanner.classList.add('hidden');
+                    updateUI();
+                }
+            }
+
+            if (bps > 0) {
+                const gainPerTick = bps / ticksPerSecond;
+                gameState.bananas += gainPerTick;
+                gameState.lifetimeBananas += gainPerTick;
+                
+                checkAchievements();
+                
+                // Fast screen count redraws
+                const formattedTotal = String(Math.floor(gameState.bananas)).padStart(8, '0');
+                bananaCountEl.textContent = formattedTotal;
+                lifetimeDisplayEl.textContent = Math.floor(gameState.lifetimeBananas).toLocaleString();
+            }
+        }, 1000 / ticksPerSecond);
+
+        // Standard periodic UI updates
+        setInterval(() => {
+            updateUI();
+        }, 1500);
+
+        // Manual triggers
+        bananaClickZone.addEventListener('mousedown', (e) => {
+            clickBanana(e);
+        });
+
+        // Spacebar controller
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                clickBanana(null);
+            }
+            if (isBsodActive && e.key === "Enter") {
+                rebootSystemAndSalvage();
+            }
+        });
+
+        // Handle window resizing cleanly to draw graphs dynamically
+        window.addEventListener('resize', drawStockChart);
+
+        // Load game to initiate variables
+        loadGame();
+    </script>
+</body>
+</html>

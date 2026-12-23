@@ -1,0 +1,9 @@
+# Build helpers and repository files that should not be published by Cloudflare.
+# (.github is still used by GitHub Pages; it just isn't part of the website.)
+.github
+.assetsignore
+README.md
+serve.py
+wrangler.jsonc
+*.py
+__pycache__

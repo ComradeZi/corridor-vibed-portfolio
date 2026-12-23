@@ -1,0 +1,2607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" type="text/css" href="https://unpkg.com" />
+    <title>TingOS|Bting.io</title>
+    <link rel="icon" type="image/x-icon" href="assets/img/favicon.ico">
+    <style>
+        /* Forces the embedded window canvas to match the parent frame perfectly */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* Use 100dvh to automatically compensate for shifting mobile browser address bars */
+        .my-content-wrapper {
+            width: 100%;
+            height: 100dvh; 
+            background-color: #ffffff;
+        }
+      
+        /* --- Theme Variables & Reset --- */
+        :root {
+            --xp-bg: #ece9d8;
+            --xp-window-border: #004eef;
+            --w98-bg: #d4d0c8;
+            --w98-edge-light: #fff;
+            --w98-edge-dark: #808080;
+            --w98-edge-darkest: #0a0a0a;
+            --w98-blue: #000080;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Tahoma", "Segoe UI", sans-serif;
+            font-size: 13px;
+        }
+
+        body, html {
+            height: 100%;
+            overflow: hidden;
+            background: #000000;
+        }
+
+        /* --- Desktop Background --- */
+        .desktop {
+            height: calc(100vh - 56px); /* Account for 56px Windows 98 Taskbar */
+            background-image: url('assets/img/wallpaper/buddha_wallpaper_bitmap3.webp');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* --- Desktop Video Background Layer --- */
+        .desktop-video-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            display: none;
+        }
+
+        /* --- Desktop Iframe Link Wallpaper Engine Layer --- */
+        .desktop-iframe-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            z-index: 0;
+            display: none;
+            pointer-events: none; /* Allows click-throughs straight to your desktop engine clicks */
+        }
+
+        /* Ensure icon layout and windows float safely above background engines */
+        .icon-grid, .window {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* --- Centered Icon Grid Layout --- */
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 100px);
+            grid-gap: 25px;
+            justify-items: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            border-radius: 8px;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        /* --- Desktop Icons --- */
+        .folder-trigger {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+            background: none;
+            border: none;
+            outline: none;
+            width: 90px;
+        }
+
+        .folder-trigger img {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 5px;
+            filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.5));
+        }
+
+        .folder-trigger span {
+            padding: 2px 4px;
+            border: 1px solid transparent;
+            border-radius: 2px;
+            word-break: break-word;
+            color: white;
+        }
+
+        .folder-trigger:hover span {
+            background-color: rgba(49, 106, 197, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        /* Fixed recycling bin placement style */
+        .recycle-bin-position {
+            position: absolute;
+            bottom: 25px;
+            right: 25px;
+            z-index: 10;
+        }
+
+        /* --- Draggable & Resizable Window Management --- */
+        .window {
+            display: none;
+            flex-direction: column;
+            position: fixed !important;
+            
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            
+            width: 55vw;
+            min-width: 320px;
+            max-width: 700px;
+            height: 70%;
+            background: var(--xp-bg);
+            border: 3px solid var(--xp-window-border);
+            border-top-width: 0px;
+            border-radius: 5px 5px 0 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 1000;
+            
+            resize: both; 
+            overflow: hidden; 
+        }
+
+        .window.active-window {
+            z-index: 1001;
+        }
+
+        /* Maximized Window Override Class */
+        .window.maximized-window {
+            top: 0 !important;
+            left: 0 !important;
+            transform: none !important;
+            width: 100vw !important;
+            height: calc(100vh - 56px) !important;
+            max-width: none !important;
+            resize: none !important;
+            border-radius: 0 !important;
+            border-left: none !important;
+            border-right: none !important;
+        }
+
+        .title-bar {
+            background: linear-gradient(to bottom, #0058e6 0%, #0045cc 10%, #0058e6 50%, #001899 100%);
+            padding: 5px 8px;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 4px 4px 0 0;
+            height: 32px;
+            margin-top: -3px;
+            margin-left: -3px;
+            margin-right: -3px;
+            cursor: move;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .title-text {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            text-shadow: 1px 1px 1px #000;
+            pointer-events: none;
+        }
+
+        .title-controls {
+            display: flex;
+            gap: 2px;
+            align-items: center;
+        }
+
+        .win-ctrl-btn {
+            background: var(--w98-bg);
+            border-top: 1px solid var(--w98-edge-light);
+            border-left: 1px solid var(--w98-edge-light);
+            border-right: 1px solid var(--w98-edge-dark);
+            border-bottom: 1px solid var(--w98-edge-dark);
+            box-shadow: inset 1px 1px 0 var(--w98-edge-light);
+            color: black;
+            font-family: "Tahoma", sans-serif;
+            font-size: 11px;
+            font-weight: bold;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+
+        .win-ctrl-btn:active {
+            border-top: 1px solid var(--w98-edge-dark);
+            border-left: 1px solid var(--w98-edge-dark);
+            border-right: 1px solid var(--w98-edge-light);
+            border-bottom: 1px solid var(--w98-edge-light);
+            box-shadow: inset 1px 1px 0 var(--w98-edge-darkest);
+            padding: 2px 0px 0px 2px;
+        }
+
+        .win-ctrl-btn.close-btn {
+            background: linear-gradient(to bottom, #e76043 0%, #e12702 10%, #f14e30 50%, #bc1b02 100%);
+            border: 0px solid #7a0e00;
+            color: white;
+            box-shadow: inset 1px 1px 1px rgba(255,255,255,0.4);
+            font-size: 11px;
+        }
+
+        .win-ctrl-btn.close-btn:active {
+            border: 1px solid #7a0e00;
+            box-shadow: inset 1px 1px 2px rgba(0,0,0,0.6);
+            padding: 2px 0px 0px 2px;
+        }
+
+        .window-body {
+            padding: 15px;
+            flex-grow: 1;
+            overflow-y: auto;
+            background: #fff;
+            margin: 4px;
+            border: 1px solid #7f9db9;
+            color: #000;
+            text-align: left;
+        }
+
+        .window-body h2 {
+            font-size: 18px;
+            color: var(--w98-blue);
+            margin-bottom: 5px;
+        }
+
+        .window-body p {
+            margin-bottom: 15px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        /* --- Modified Project Images Grid --- */
+        .project-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .project-grid img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border: 1px solid #7f9db9;
+            padding: 2px;
+            background: #ccc;
+            cursor: pointer;
+        }
+        
+        .project-grid img:hover {
+            outline: 2px solid var(--w98-blue);
+        }
+
+        .media-box {
+            margin-top: 15px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .media-box img {
+            width: 100%;
+            max-width: 245px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        /* --- Project Window Video Items --- */
+        .window-body video {
+            width: 100%;
+            max-width: 245px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .window-body video:hover {
+            outline: 2px solid var(--w98-blue);
+        }
+
+        /* --- Windows 98 Authentic Taskbar --- */
+        .w98-taskbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 56px;
+            background: var(--w98-bg);
+            border-top: 2px solid var(--w98-edge-light);
+            box-shadow: inset 0 1px 0 var(--w98-edge-light), 0 -1px 0 var(--w98-edge-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px;
+            z-index: 2000;
+            user-select: none;
+        }
+
+        .w98-start-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 44px;
+            background: var(--w98-bg);
+            border-top: 2px solid var(--w98-edge-light);
+            border-left: 2px solid var(--w98-edge-light);
+            border-right: 2px solid var(--w98-edge-dark);
+            border-bottom: 2px solid var(--w98-edge-dark);
+            box-shadow: inset 1px 1px 0 var(--w98-edge-light), 1px 1px 0 var(--w98-edge-darkest);
+            font-weight: bold;
+            font-size: 16px;
+            padding: 0 12px;
+            cursor: pointer;
+        }
+
+        .w98-start-btn.pressed {
+            border-top: 2px solid var(--w98-edge-dark);
+            border-left: 2px solid var(--w98-edge-dark);
+            border-right: 2px solid var(--w98-edge-light);
+            border-bottom: 2px solid var(--w98-edge-light);
+            box-shadow: inset 1px 1px 0 var(--w98-edge-darkest);
+            padding: 1px 11px 0 13px;
+        }
+
+        .w98-start-btn img {
+            width: 30px;
+            height: 30px;
+        }
+
+        /* --- Windows 98 Authentic Start Menu --- */
+        .w98-start-menu {
+            display: none;
+            position: fixed;
+            bottom: 52px;
+            left: 4px;
+            width: 220px;
+            background: var(--w98-bg);
+            border-top: 2px solid var(--w98-edge-light);
+            border-left: 2px solid var(--w98-edge-light);
+            border-right: 2px solid var(--w98-edge-dark);
+            border-bottom: 2px solid var(--w98-edge-dark);
+            box-shadow: 1px 1px 0 var(--w98-edge-darkest);
+            z-index: 3000;
+            padding: 2px;
+        }
+
+        .start-menu-sidebar {
+            width: 28px;
+            background: linear-gradient(to top, var(--w98-blue), #004eef);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 10px;
+        }
+
+        .start-menu-sidebar span {
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            transform: rotate(-90deg);
+            transform-origin: bottom center;
+            white-space: nowrap;
+        }
+
+        .start-menu-links {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .start-menu-item {
+            width: 100%;
+            background: none;
+            border: none;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 10px;
+            cursor: pointer;
+            color: black;
+            text-decoration: none;
+        }
+
+        .start-menu-item:hover {
+            background: var(--w98-blue);
+            color: white;
+        }
+
+        .start-menu-item img {
+            width: 20px;
+            height: 20px;
+        }
+
+        .start-menu-divider {
+            height: 2px;
+            background: var(--w98-edge-dark);
+            border-bottom: 1px solid var(--w98-edge-light);
+            margin: 4px 2px;
+        }
+
+        .w98-tray {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            height: 44px;
+            background: var(--w98-bg);
+            border-top: 2px solid var(--w98-edge-dark);
+            border-left: 2px solid var(--w98-edge-dark);
+            border-right: 2px solid var(--w98-edge-light);
+            border-bottom: 2px solid var(--w98-edge-light);
+            padding: 0 12px;
+            margin-right: 2px;
+        }
+
+        .tray-icons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-right: 12px;
+            border-right: 1px solid var(--w98-edge-dark);
+            box-shadow: 1px 0 0 var(--w98-edge-light);
+        }
+
+        .tray-icon {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        .tray-icon img {
+            width: 24px;
+            height: 24px;
+            image-rendering: pixelated; 
+        }
+
+        .w98-clock {
+            font-size: 14px;
+            font-weight: normal;
+            color: #000;
+        }
+
+/* --- Nested Start Menu Sub-Categories --- */
+.start-menu-item.has-submenu {
+    position: relative;
+    justify-content: space-between;
+}
+
+/* Classic Windows 98 flyout arrow indicator */
+.start-menu-item.has-submenu::after {
+    content: "";
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 5px solid black;
+    display: inline-block;
+    margin-left: 8px;
+}
+
+.start-menu-item.has-submenu:hover::after {
+    border-left-color: white;
+}
+
+/* Hidden sub-menu container */
+.start-submenu {
+    display: none;
+    position: absolute;
+    left: 100%;
+    top: -2px;
+    width: 200px;
+    background: var(--w98-bg);
+    border-top: 2px solid var(--w98-edge-light);
+    border-left: 2px solid var(--w98-edge-light);
+    border-right: 2px solid var(--w98-edge-dark);
+    border-bottom: 2px solid var(--w98-edge-dark);
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.4);
+    padding: 2px;
+    z-index: 3001;
+}
+
+/* Display flyout sub-menu on hover */
+.start-menu-item.has-submenu:hover .start-submenu {
+    display: flex;
+    flex-direction: column;
+}
+
+        /* --- Windows 98 Image Viewer & Media Player Shared Custom Styles --- */
+        .w98-image-viewer-body {
+            background: #d4d0c8 !important;
+            border: none !important;
+            padding: 2px !important;
+            margin: 0 !important;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .viewer-toolbar {
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            border-bottom: 1px solid var(--w98-edge-dark);
+            background: var(--w98-bg);
+        }
+
+        .viewer-btn {
+            background: var(--w98-bg);
+            border-top: 1px solid var(--w98-edge-light);
+            border-left: 1px solid var(--w98-edge-light);
+            border-right: 1px solid var(--w98-edge-dark);
+            border-bottom: 1px solid var(--w98-edge-dark);
+            padding: 2px 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .viewer-btn:active {
+            border-top: 1px solid var(--w98-edge-dark);
+            border-left: 1px solid var(--w98-edge-dark);
+            border-right: 1px solid var(--w98-edge-light);
+            border-bottom: 1px solid var(--w98-edge-light);
+        }
+
+        .viewer-canvas-container {
+            background: #808080;
+            border-top: 2px solid var(--w98-edge-darkest);
+            border-left: 2px solid var(--w98-edge-darkest);
+            border-right: 2px solid var(--w98-edge-light);
+            border-bottom: 2px solid var(--w98-edge-light);
+            flex-grow: 1;
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .viewer-canvas-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.5);
+            background: white;
+        }
+
+        /* --- Windows Media Player 6.4 Style Theme UI --- */
+        .player-video-frame {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-grow: 1;
+            border-top: 2px solid var(--w98-edge-dark);
+            border-left: 2px solid var(--w98-edge-dark);
+            border-right: 2px solid var(--w98-edge-light);
+            border-bottom: 2px solid var(--w98-edge-light);
+            overflow: hidden;
+        }
+
+        .player-video-frame video {
+            width: 100%;
+            height: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .player-seek-bar {
+            margin: 6px 4px;
+            height: 12px;
+            background: #fff;
+            border-top: 1px solid var(--w98-edge-dark);
+            border-left: 1px solid var(--w98-edge-dark);
+            border-right: 1px solid var(--w98-edge-light);
+            border-bottom: 1px solid var(--w98-edge-light);
+            position: relative;
+        }
+
+        .player-seek-handle {
+            width: 10px;
+            height: 16px;
+            background: var(--w98-bg);
+            border-top: 1px solid var(--w98-edge-light);
+            border-left: 1px solid var(--w98-edge-light);
+            border-right: 1px solid var(--w98-edge-dark);
+            border-bottom: 1px solid var(--w98-edge-dark);
+            position: absolute;
+            top: -3px;
+            left: 0%;
+        }
+
+        .player-controls {
+            display: flex;
+            align-items: center;
+            padding: 2px 4px 6px 4px;
+            gap: 2px;
+        }
+
+        .player-btn-group {
+            display: flex;
+            border-right: 2px solid var(--w98-edge-dark);
+            padding-right: 4px;
+            margin-right: 4px;
+            gap: 1px;
+        }
+
+        .player-control-btn {
+            background: var(--w98-bg);
+            border-top: 1px solid var(--w98-edge-light);
+            border-left: 1px solid var(--w98-edge-light);
+            border-right: 1px solid var(--w98-edge-dark);
+            border-bottom: 1px solid var(--w98-edge-dark);
+            min-width: 26px;
+            height: 22px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 10px;
+            user-select: none;
+        }
+
+        .player-control-btn:active {
+            border-top: 1px solid var(--w98-edge-dark);
+            border-left: 1px solid var(--w98-edge-dark);
+            border-right: 1px solid var(--w98-edge-light);
+            border-bottom: 1px solid var(--w98-edge-light);
+        }
+
+        .player-status-bar {
+            border-top: 1px solid var(--w98-edge-dark);
+            border-left: 1px solid var(--w98-edge-dark);
+            border-right: 1px solid var(--w98-edge-light);
+            border-bottom: 1px solid var(--w98-edge-light);
+            background: var(--w98-bg);
+            padding: 3px 6px;
+            font-size: 11px;
+            color: #000;
+        }
+
+        /* --- Windows 98 Authentic Internet Explorer UI Style --- */
+        .w98-ie-address-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 6px;
+            background: var(--w98-bg);
+            border-bottom: 1px solid var(--w98-edge-dark);
+        }
+
+        .w98-ie-address-bar span {
+            color: #000;
+            user-select: none;
+        }
+
+        .w98-ie-input-frame {
+            flex-grow: 1;
+            background: #fff;
+            border-top: 1px solid var(--w98-edge-darkest);
+            border-left: 1px solid var(--w98-edge-darkest);
+            border-right: 1px solid var(--w98-edge-light);
+            border-bottom: 1px solid var(--w98-edge-light);
+            padding: 2px 4px;
+            display: flex;
+            align-items: center;
+        }
+
+        .w98-ie-input-frame input {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-family: "Tahoma", sans-serif;
+            color: #000;
+        }
+
+        .w98-ie-go-btn {
+            background: var(--w98-bg);
+            border-top: 1px solid var(--w98-edge-light);
+            border-left: 1px solid var(--w98-edge-light);
+            border-right: 1px solid var(--w98-edge-dark);
+            border-bottom: 1px solid var(--w98-edge-dark);
+            padding: 2px 10px;
+            cursor: pointer;
+            font-weight: bold;
+            user-select: none;
+        }
+
+        .w98-ie-go-btn:active {
+            border-top: 1px solid var(--w98-edge-dark);
+            border-left: 1px solid var(--w98-edge-dark);
+            border-right: 1px solid var(--w98-edge-light);
+            border-bottom: 1px solid var(--w98-edge-light);
+        }
+
+        .ie-iframe-container {
+            background: #fff;
+            border-top: 2px solid var(--w98-edge-darkest);
+            border-left: 2px solid var(--w98-edge-darkest);
+            border-right: 2px solid var(--w98-edge-light);
+            border-bottom: 2px solid var(--w98-edge-light);
+            flex-grow: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .ie-iframe-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #fff;
+        }
+
+        /* --- Windows 98 Authentic Display Properties Styling --- */
+        .w98-display-body {
+            background: var(--w98-bg) !important;
+            border: none !important;
+            padding: 10px !important;
+            color: #000;
+        }
+
+        .w98-tabs {
+            display: flex;
+            gap: 2px;
+            margin-bottom: -1px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .w98-tab {
+            background: var(--w98-bg);
+            border-top: 1px solid var(--w98-edge-light);
+            border-left: 1px solid var(--w98-edge-light);
+            border-right: 1px solid var(--w98-edge-dark);
+            padding: 4px 8px;
+            cursor: pointer;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .w98-tab.active-tab {
+            font-weight: bold;
+            padding-bottom: 5px;
+            margin-top: -2px;
+            border-bottom: none;
+            background: var(--w98-bg);
+            box-shadow: 0 1px 0 var(--w98-bg);
+        }
+
+        .w98-tab-content {
+            border-top: 1px solid var(--w98-edge-light);
+            border-left: 1px solid var(--w98-edge-light);
+            border-right: 1px solid var(--w98-edge-dark);
+            border-bottom: 1px solid var(--w98-edge-dark);
+            box-shadow: 1px 1px 0 var(--w98-edge-darkest);
+            padding: 12px;
+            background: var(--w98-bg);
+            height: calc(100% - 24px);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .w98-monitor-preview {
+            width: 150px;
+            height: 120px;
+            background: #808080;
+            border: 4px solid #fff;
+            border-bottom: 8px solid #fff;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+            margin: 0 auto;
+            border-radius: 4px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Video element for display property applet screen box */
+        .w98-monitor-preview video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        /* Monitor preview layout frame for loading links */
+        .w98-monitor-preview iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: none;
+        }
+
+        .w98-monitor-stand {
+            width: 40px;
+            height: 15px;
+            background: #d4d0c8;
+            border-left: 1px solid #fff;
+            border-right: 1px solid #808080;
+            margin: 0 auto;
+        }
+
+        .w98-monitor-base {
+            width: 80px;
+            height: 6px;
+            background: #d4d0c8;
+            border-top: 1px solid #fff;
+            border-left: 1px solid #fff;
+            border-right: 1px solid #808080;
+            border-bottom: 1px solid #808080;
+            margin: 0 auto;
+            box-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .w98-wallpaper-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex-grow: 1;
+        }
+
+        .w98-listbox {
+            background: #fff;
+            border-top: 1px solid var(--w98-edge-darkest);
+            border-left: 1px solid var(--w98-edge-darkest);
+            border-right: 1px solid var(--w98-edge-light);
+            border-bottom: 1px solid var(--w98-edge-light);
+            height: 110px;
+            overflow-y: auto;
+        }
+
+        .w98-listbox-item {
+            padding: 3px 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .w98-listbox-item:hover, .w98-listbox-item.selected {
+            background: var(--w98-blue);
+            color: #fff;
+        }
+
+        .w98-dialog-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-top: auto;
+        }
+
+        .w98-btn {
+            background: var(--w98-bg);
+            border-top: 1px solid var(--w98-edge-light);
+            border-left: 1px solid var(--w98-edge-light);
+            border-right: 1px solid var(--w98-edge-dark);
+            border-bottom: 1px solid var(--w98-edge-dark);
+            box-shadow: inset 1px 1px 0 var(--w98-edge-light);
+            padding: 4px 16px;
+            cursor: pointer;
+            min-width: 75px;
+            text-align: center;
+        }
+
+        .w98-btn:active {
+            border-top: 1px solid var(--w98-edge-dark);
+            border-left: 1px solid var(--w98-edge-dark);
+            border-right: 1px solid var(--w98-edge-light);
+            border-bottom: 1px solid var(--w98-edge-light);
+            box-shadow: inset 1px 1px 0 var(--w98-edge-darkest);
+            padding: 5px 15px 3px 17px;
+        }
+
+        /* --- Custom Retro Context Menu styling --- */
+        .w98-context-menu {
+            display: none;
+            position: fixed;
+            background: var(--w98-bg);
+            border-top: 2px solid var(--w98-edge-light);
+            border-left: 2px solid var(--w98-edge-light);
+            border-right: 2px solid var(--w98-edge-dark);
+            border-bottom: 2px solid var(--w98-edge-dark);
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.4);
+            z-index: 5000;
+            width: 160px;
+            padding: 2px;
+        }
+
+        .context-menu-item {
+            padding: 6px 12px;
+            cursor: pointer;
+            color: black;
+            user-select: none;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .context-menu-item:hover {
+            background: var(--w98-blue);
+            color: white;
+        }
+
+        .context-menu-divider {
+            height: 1px;
+            background: var(--w98-edge-dark);
+            margin: 4px 1px;
+            border-bottom: 1px solid var(--w98-edge-light);
+        }
+
+        /* --- Minesweeper Game Custom Styles --- */
+        .minesweeper-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: var(--w98-bg);
+            border: 3px solid var(--w98-edge-light);
+            border-right-color: var(--w98-edge-dark);
+            border-bottom-color: var(--w98-edge-dark);
+            padding: 6px;
+            user-select: none;
+        }
+
+        .ms-dashboard {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            background: var(--w98-bg);
+            border: 2px solid var(--w98-edge-dark);
+            border-right-color: var(--w98-edge-light);
+            border-bottom-color: var(--w98-edge-light);
+            padding: 4px 8px;
+            margin-bottom: 6px;
+        }
+
+        .ms-counter {
+            background: black;
+            color: #ff0000;
+            font-family: 'Courier New', monospace;
+            font-size: 22px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border: 1px solid var(--w98-edge-dark);
+            letter-spacing: 1px;
+        }
+
+        .ms-face {
+            width: 30px;
+            height: 30px;
+            background: var(--w98-bg);
+            border: 2px solid var(--w98-edge-light);
+            border-right-color: var(--w98-edge-dark);
+            border-bottom-color: var(--w98-edge-dark);
+            font-size: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .ms-face:active {
+            border: 2px solid var(--w98-edge-dark);
+            border-right-color: var(--w98-edge-light);
+            border-bottom-color: var(--w98-edge-light);
+        }
+
+        .ms-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 24px);
+            grid-template-rows: repeat(9, 24px);
+            gap: 1px;
+            background: var(--w98-edge-dark);
+            border: 2px solid var(--w98-edge-dark);
+            border-right-color: var(--w98-edge-light);
+            border-bottom-color: var(--w98-edge-light);
+        }
+
+        .ms-cell {
+            width: 24px;
+            height: 24px;
+            background: var(--w98-bg);
+            border: 2px solid var(--w98-edge-light);
+            border-right-color: var(--w98-edge-dark);
+            border-bottom-color: var(--w98-edge-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .ms-cell.revealed {
+            background: #c0c0c0;
+            border: 1px solid #999;
+        }
+
+        .ms-cell.mine {
+            background: #ff0000;
+        }
+
+        /* --- Fake Blue Screen Of Death Layout Class --- */
+        .bsod-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #0000aa;
+            color: #ffffff;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 16px;
+            padding: 8% 12%;
+            z-index: 99999;
+            box-sizing: border-box;
+            cursor: none;
+        }
+
+        .bsod-overlay h1 {
+            background: #ffffff;
+            color: #0000aa;
+            display: inline-block;
+            padding: 2px 10px;
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        .bsod-overlay p {
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .bsod-center-btn {
+            margin-top: 40px;
+            background: #ffffff;
+            color: #0000aa;
+            border: none;
+            padding: 6px 20px;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* ==========================================================================
+           CELLPHONE & TABLET OPTIMIZATIONS
+           ========================================================================== */
+        @media (max-width: 650px) {
+            .desktop {
+                padding-bottom: 70px;
+            }
+
+            .icon-grid {
+                grid-template-columns: repeat(2, 105px);
+                grid-gap: 20px;
+                padding: 20px;
+            }
+
+            .window {
+                width: 100vw !important;
+                height: calc(100% - 50px) !important;
+                top: 0 !important;
+                left: 0 !important;
+                transform: none !important;
+                resize: none !important;
+                border-radius: 0;
+                border-left: none;
+                border-right: none;
+            }
+            
+            .title-bar {
+                cursor: default !important;
+            }
+
+            .project-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .media-box {
+                flex-direction: column;
+            }
+
+            .media-box img {
+                max-width: 100%;
+            }
+
+            .window-body video {
+                max-width: 100%;
+            }
+
+            .window-body iframe {
+                width: 100% !important;
+                height: 100% !important;
+            }
+
+            .ie-iframe-container {
+                height: calc(100% - 70px);
+            }
+
+            .recycle-bin-position {
+            position: absolute;
+            bottom: 90px;
+            right: 3vw;
+            z-index: 10;
+            }
+        }
+    </style>
+</head>
+<body oncontextmenu="showContextMenu(event)">
+<div class="my-content-wrapper">
+<div id="app-container" style="width:100%; height:100dvh;">
+        <main class="desktop" onclick="handleDesktopClick()">
+            <video id="main-desktop-video-bg" class="desktop-video-bg" autoplay muted loop playsinline></video>
+            <iframe id="main-desktop-iframe-bg" class="desktop-iframe-bg"></iframe>
+
+            <div class="icon-grid">
+                <button class="folder-trigger" onclick="openWindow('aboutme_tradingcard'); event.stopPropagation();">
+                    <img src="https://win98icons.alexmeub.com/icons/png/users-2.png" alt="Aboutme icon">
+                    <span>About Me</span>
+                </button>
+
+                <button class="folder-trigger" onclick="openWindow('resume-win'); event.stopPropagation();">
+                    <img src="https://win98icons.alexmeub.com/icons/png/printer-0.png" alt="Resume icon">
+                    <span>Resume</span>
+                </button>
+
+                <button class="folder-trigger" onclick="openWindow('work-win'); event.stopPropagation();">
+                    <img src="https://win98icons.alexmeub.com/icons/png/directory_open_file_mydocs_2k-4.png" alt="MyWork icon">
+                    <span>My Projects</span>
+                </button>
+
+                <button class="folder-trigger" onclick="openInternetExplorer('https://www.myinstants.com/en/search/?name=meme'); event.stopPropagation();">
+                    <img src="https://win98icons.alexmeub.com/icons/png/computer_sound-4.png" alt="ForFun icon">
+                    <span>Sound Board</span>
+                </button>
+
+                <button class="folder-trigger" onclick="openWindow('game-doom'); event.stopPropagation();">
+                    <img src="https://user-images.githubusercontent.com/63191757/107875047-8c7bed80-6eb5-11eb-92b0-5580b2a4ec51.png" alt="DOOM icon">
+                    <span>DOOM (PC Only)</span>
+                </button>
+                <button class="folder-trigger" onclick="openWindow('chatbox'); event.stopPropagation();">
+                    <img src="https://win98icons.alexmeub.com/icons/png/mailbox_world-2.png" alt="Chatbox icon">
+                    <span>Chat Box</span>
+                </button>
+            </div>
+
+            <div class="recycle-bin-position">
+                <button class="folder-trigger" onclick="event.stopPropagation();" ondblclick="triggerBSOD(); event.stopPropagation();" title="Double click to open!">
+                    <img src="https://win98icons.alexmeub.com/icons/png/recycle_bin_empty-4.png" alt="Recycle Bin">
+                    <span>Recycle Bin</span>
+                </button>
+            </div>
+
+            <div id="about-win" class="window" style="max-width: 300px; height: 680px;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/directory_open_file_mydocs-0.png" width="16">
+                        About Me.txt
+                    </div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('about-win')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('about-win')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('about-win')">X</div>
+                    </div>
+                </div>
+
+                <div class="window-body">
+                    <h2>Welcome to my hideout!</h2>
+                    <br>
+                    <p>Barton Ting is a Multimedia designer bridging the gap between old-school aesthetics and modern tech mediums.</p>
+                    <p><strong>What I do:</strong> 3D, Animations, Layout and Graphic designs, Interactive Displays, Activations and Popup designs</p>
+                    <p><strong>Last Seen:</strong> Currently works and lives in Hong Kong.</p>
+                    <p>Feel free to browse around!</p>
+                    <div class="media-box">
+                        <img src="assets/img/cooleyes.webp" alt="Profile" onclick="openImageViewer(this.src)">
+                    </div>
+                </div>
+            </div>
+          
+<div id="resume-win" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/write_wordpad-0.png" width="16">
+                        Resume.doc
+                    </div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('resume-win')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('resume-win')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('resume-win')">X</div>
+                    </div>
+                </div>
+                        <div class="viewer-toolbar">
+                        <div class="viewer-btn" onclick="downloadPDF('assets/img/20260628_Resume-Barton-Ting.pdf', 'BartonTing-Resume.pdf')"><img src="https://win98icons.alexmeub.com/icons/png/diskettes_copy-1.png" width="13"> Download Resume</div>
+                        <div class="viewer-btn" onclick="openWindow('resume_software')">Technical Skills</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">View</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Favorites</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Help</div>
+                        </div>
+                <div class="window-body">
+      <img src="assets/img/regularface.webp" style="float: left; margin-right: 15px; width:100px;height:100px;" alt="ProfilePic">
+                    
+                    <p><strong>Barton Ting</strong>
+                      <br>Multimedia Designer
+                      <br>
+                      <a href="mailto:ting.barton@gmail.com">ting.barton@gmail.com</a>
+                      <br>
+                      <a href="https://www.bting.io/">www.bting.io</a>
+                      <br>Hong Kong, PRC
+                    </p>
+                    <br>
+                    <h3>Experience History</h3>
+                    <hr><br>
+                    <p><strong>Multimedia Senior Art Director</strong> @ CASETiFY (2021 - Present)</p>
+                    <p>Retail VM, Animations, Activation and Popup concept and designs.</p>
+                    <br>
+                    <p><strong>Digital Marketing Executive</strong> @ Lai Sun Group (2020 - 2021)</p>
+                    <p>Content creation, copywriter, design and production, social media and website managements</p>
+                    <br>
+                    <p><strong>Graphic Designer, Illustrator</strong> @ Turipamwe Design (2018)</p>
+                    <p>Illustration, graphic design and publications</p>
+                    <br>
+                    <p><strong>Animation Assistant, Illustrator</strong> @ InTouch · Internship (2015)</p>
+                    <p>Storyboard, touchups, animation keyframes</p>
+                    <br>
+                    <a onclick="openWindow('resume_software')"><h3>Technical Skills</h3></a>
+                    <hr><br>
+                    <p>Web Design in HTML5, Next.JS, JavaScript. Interactive experience via Touchdesigner. Animation, Graphics, Typography and Layout designs in Adobe, opensource alternatives. 3D with CADs, and every other 3D softwares under the sun.</p>
+                </div>
+            </div>
+
+<div id="work-win" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/directory_open_file_mydocs_2k-4.png" width="16">
+                        My Projects
+                    </div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('work-win')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('work-win')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('work-win')">X</div>
+                    </div>
+                </div>
+                <div class="window-body">
+                    <div class="project-grid">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami28.webp" alt="Mura1" onclick="openWindow('proj-murakami'); hideStartMenu(); openInternetExplorer('gsplat_murakami.html'); toggleMaximize('gsplat_murakami.html')">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion15.webp" alt="Eva2" onclick="openWindow('proj-evangelion'); openInternetExplorer('gsplat_evangelion.html'); hideStartMenu();">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_4.webp" alt="Star1" onclick="openWindow('proj-starwars'); openInternetExplorer('gsplat_starwars.html'); hideStartMenu();">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/wonsoju8.webp" alt="WonsojuComplexCon" onclick="openWindow('proj-wonsoju'); openInternetExplorer('gsplat_complexcon2024.html'); hideStartMenu();">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/piratagroup/PiciTruck_03.webp" alt="PiciTruck" onclick="openInternetExplorer('project_papertoytruck.html')">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/chinatangarfilter/Rabbit%20and%20Mooncake3_Cycles_Denoiser_ColorCorrect.webp" alt="ChinaTang" onclick="openInternetExplorer('project_chinatang.html')">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/piratagroup/191227_TPP_Opening-flyer_OffWhite.webp" alt="PirataPosters" onclick="openInternetExplorer('project_pirata.html')">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/prayground/Pray-ground_7.webp" alt="PrayGround" onclick="openInternetExplorer('project_prayground.html')">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/nuts/NUTSFebruary2017_Proof3_9thDecember2016-2.webp" alt="Nuts" onclick="openInternetExplorer('project_nuts.html')">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/fire16/sandle%20cover_2.webp" alt="Fire16" onclick="openInternetExplorer('project_fire16.html')">
+                    </div>
+                </div>
+            </div>
+
+<div id="fun-win" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/joystick-2.png" width="16">
+                        Crushy Bird
+                    </div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('fun-win')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('fun-win')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('fun-win')">X</div>
+                    </div>
+                </div>
+                <div class="window-body">
+                    <iframe src="https://funhtml5games.com?embed=crushybird" style="width:480px;height:480px;border:none;" scrolling="no"></iframe>
+                </div>
+            </div>
+
+<div id="minesweeper-win" class="window" style="min-width:35dvh;min-height:45dvh;max-width: 35dvh; max-height: 45dvh;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="assets/img/Microsoft_Minesweeper_(1990).svg" width="16">
+                        Minesweeper
+                    </div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('minesweeper-win')">_</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('minesweeper-win')">X</div>
+                    </div>
+                </div>
+                <div class="window-body w98-image-viewer-body" style="display:flex; justify-content:center; align-items:center;">
+                    <div class="minesweeper-container">
+                        <div class="ms-dashboard">
+                            <div class="ms-counter" id="ms-mine-count">010</div>
+                            <div class="ms-face" id="ms-reset-btn" onclick="resetMinesweeper()">🙂</div>
+                            <div class="ms-counter" id="ms-timer">000</div>
+                        </div>
+                        <div class="ms-grid" id="ms-grid-element"></div>
+                    </div>
+                </div>
+            </div>
+
+<div id="proj-murakami" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text"><img src="https://www.kaikaikiki.com/favicon.ico" width="16"> Murakami Workspace</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('proj-murakami')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('proj-murakami')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('proj-murakami')">X</div>
+                    </div>
+                </div>
+                <div class="window-body">
+                    <h2>Project Murakami 2025</h2>
+                    <p>Project Murakami was a year long expansive collaboration project with CASETiFY, that spanned across 5 activations and major events throughout the year, sprawling between US, Hong Kong, Japan, Korea. As well as global retail takeovers. It was an ambitious and massive endeavor that reached phenomal coverage, sales and helped elevate CASETiFY to a new level of sophistication.</p>
+                    <div class="project-grid">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami28.webp" alt="Mura1" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami19.webp" alt="Mura2" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami30.webp" alt="Mura3" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami3.webp" alt="Mura4" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami4.webp" alt="Mura5" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami9.webp" alt="Mura6" onclick="openImageViewer(this.src)">
+                        <video src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/kaikaikiki.mp4" autoplay muted loop playsinline height="130" onclick="openMediaPlayer('https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/kaikaikiki.mp4')"></video>                                                    
+                        <video src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/DOB.mp4" autoplay muted loop playsinline height="130" onclick="openMediaPlayer('https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/DOB.mp4')"></video>
+                      <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami13.webp" alt="Mura7" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami12.webp" alt="Mura8" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami40.webp" alt="Mura9" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami11.webp" alt="Mura10" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami36.webp" alt="Mura11" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami38.webp" alt="Mura13" onclick="openImageViewer(this.src)">
+                        <video src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/MurakamiWorld.mp4" autoplay muted loop playsinline height="130" onclick="openMediaPlayer('https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/MurakamiWorld.mp4')"></video>
+                        <video src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakamiworld1.mp4" autoplay muted loop playsinline height="130" onclick="openMediaPlayer('https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakamiworld1.mp4')"></video>
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami34.webp" alt="Mura14" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami27.webp" alt="Mura15" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami32.webp" alt="Mura16" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/murakami/murakami22.webp" alt="Mura17" onclick="openImageViewer(this.src)">
+                    </div>
+                  <br>
+                                    <h3>Credits</h3>
+                  <hr><br>
+                    <p>Activation Designs: Barton Ting, Benny Fan, Jovi Chan
+                    <br>3D Modeling: Barton Ting, Benny Fan, Jovi Chan
+                    <br>Animations: Barton Ting
+                    <br>Graphics: Barton Ting, Benny Fan, Jovi Chan, Rachel Ricafort
+                    <br>Project Manager: Kyle Chan, Kathy Kan, Luna Lee, Lian Kang 
+                    <br>Creative Lead: Crystal Lo, Joe Kwan, Edward Chiu
+                    <br>Partnership Manager: Stella Ozaki
+                    <br>Installation/Production: AMAZ, ONED, MUNO, SAGE HOUSE</p>
+                </div>
+            </div>
+
+<div id="proj-evangelion" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text"><img src="https://static.wikia.nocookie.net/evangelion/images/4/4a/Site-favicon.ico/" width="16"> Evangelion Framework</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('proj-evangelion')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('proj-evangelion')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('proj-evangelion')">X</div>
+                    </div>
+                </div>
+                <div class="window-body">
+                    <h2>Evangelion Shinjuku</h2>
+                    <p>To celebrate the release of its highly-anticipated Evangelion “PROJECT-CSTF: PROTECTION from IMPACT” collaboration, global tech accessory brand CASETiFY recently put together the “IMPACT!” launch event. Ahead of the drop of the special range, CASETiFY and Japanese animation studio ©Khara unveiled a four-meter high, seven-meter-wide EVA-01 in the heart of Tokyo’s Shinjuku district. The impressive display also shows the iconic mecha holding a CASETiFY Impact Case featuring a design from the collaboration.</p>
+                    <div class="project-grid">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion15.webp" alt="Eva 1" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion16.webp" alt="Eva 2" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion7.webp" alt="Eva 3" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion4.webp" alt="Eva 3" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion23.webp" alt="Eva 3" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion5.webp" alt="Eva 3" onclick="openImageViewer(this.src)">
+                        <video src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion21.mp4" autoplay muted loop playsinline height="130" onclick="openMediaPlayer('https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion21.mp4')"></video>
+                        <video src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion22.mp4" autoplay muted loop playsinline height="130" onclick="openMediaPlayer('https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/evangelion/Evangelion22.mp4')"></video>
+                    </div>
+                  <br>
+                                    <h3>Credits</h3>
+                  <hr><br>
+                    <p>Pop-up Design: Barton Ting
+                    <br>3D Modeling: Barton Ting
+                    <br>AR Filters: Barton Ting, Benny Fan 
+                    <br>Marketing: Yutaro Furusawa
+                    <br>Concepts: Crystal Lo
+                    <br>Graphics: Barton Ting
+                    <br>Installation/Production: AMAZ</p>
+                </div>
+            </div>
+
+<div id="proj-starwars" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text"><img src="https://lumiere-a.akamaihd.net/v1/images/sw-the-mandalorian-and-grogu-sw-favicon-512x512_cf5319d3.png" width="16"> Star Wars Project</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('proj-starwars')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('proj-starwars')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('proj-starwars')">X</div>
+                    </div>
+                </div>
+                <div class="window-body">
+                    <h2>Star Wars Celebration 2022</h2>
+                    <p>The booth was inspired by the interiors of the Millennium Falcon, to highlight the star of the CASETiFY x Star Wars collection. The setup was just in time for the Star Wars Celebration 2022, that's right after the pandemic, everyone is excited again for conventions and expos. So we put all our efforts together to make one of the coolest setup in the show!</p>
+                    <div class="project-grid">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_18.webp" alt="Star1" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_24.webp" alt="Star2" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_14.webp" alt="Star3" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_2.webp" alt="Star4" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_12.webp" alt="Star5" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_4.webp" alt="Star6" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_1.webp" alt="Star7" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_3.webp" alt="Star8" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_6.webp" alt="Star9" onclick="openImageViewer(this.src)">
+                        <video src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_25.mp4" autoplay muted loop playsinline height="130" onclick="openMediaPlayer('https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/swc/swc2022_25.mp4')"></video>
+                    </div>
+                  <br>
+                                    <h3>Credits</h3>
+                  <hr><br>
+                    <p>Pop-up Design: Barton Ting
+                    <br>3D Modeling: Barton Ting
+                    <br>3D Printing: Koka Ko 
+                    <br>Animation: Benny Fan
+                    <br>Graphics: Barton Ting
+                    <br>Creative Lead: Crystal Lo</p>
+                </div>
+            </div>
+
+<div id="proj-kuromi" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text"><img src="https://win98icons.alexmeub.com/icons/png/cd_audio_cd_a-4.png" width="16"> Kuromi Studio</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('proj-kuromi')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('proj-kuromi')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('proj-kuromi')">X</div>
+                    </div>
+                </div>
+                <div class="window-body">
+                    <h2>Kuromi Alternative Palette</h2>
+                    <p>An experimental interactive layout focusing on high-contrast cyberpunk themes, pastel goth wireframes, and alternative dark-mode window templates.</p>
+                    <div class="project-grid">
+                        <img src="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?w=300&q=80" alt="Kuromi 1" onclick="openImageViewer(this.src)">
+                        <img src="https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?w=300&q=80" alt="Kuromi 2" onclick="openImageViewer(this.src)">
+                        <img src="https://images.unsplash.com/photo-1502691876148-a84978e59fa8?w=300&q=80" alt="Kuromi 3" onclick="openImageViewer(this.src)">
+                    </div>
+                </div>
+            </div>
+
+<div id="proj-animation" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text"><img src="https://win98icons.alexmeub.com/icons/png/movie_maker-1.png" width="16"> Animations</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('proj-animation')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('proj-animation')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('proj-animation')">X</div>
+                    </div>
+                </div>
+                <div class="window-body">
+                    <h2>CASETiFY Cube</h2>
+                    <p>These are a series of animations designed for an immersive experience displayed inside 4-way mirrored rooms installed over several major Casetify retail stores in Hong Kong, Korea and Thailand. Best viewed on Youtube in 1080p.</p>
+                    
+                    <div class="project-grid">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/casetifycube/47548c93-331d-492f-ad7b-37a7aabba516.gif" alt="cube1" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/casetifycube/46c35d71-9e53-4a3f-a911-98eb23bad005.gif" alt="cube2" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/casetifycube/c34ad012-4251-4774-96e7-67d6923140e7.webp" alt="cube3" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/casetifycube/0f68ed04-f463-494e-8a9f-55917be6482e.webp" alt="cube4" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/casetifycube/e23be209-f622-4c96-ad23-9d3e64e70399.webp" alt="cube5" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/casetifycube/5e229bd3-955b-4f02-926b-772924ddc7a1.webp" alt="cube6" onclick="openImageViewer(this.src)">
+                    </div>
+                    <br>
+                    <div>
+                        <iframe width="100%" height="315" src="https://www.youtube.com/embed/G-2P5ESkYvc?si=abOm7OOcJ03Q6lC9" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                        <iframe width="100%" height="315" src="https://www.youtube.com/embed/-rfKmhs7rOA?si=7QWSzBhrhKMuUOyY" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                        <iframe width="100%" height="315" src="https://www.youtube.com/embed/aJkh8Xf0ctQ?si=KH7p8AbgBjrL-0iJ" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                        <iframe width="100%" height="315" src="https://www.youtube.com/embed/3d7M-pFwtdw?si=31hcREfFz-bfsEGV" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                      <iframe width="100%" height="315" src="https://www.youtube.com/embed/x5yB2aLDcek?si=BZnyOHUu3S93s3Tb" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                    <br>
+                    <br>
+                    <h3>Credits</h3>
+                    <hr><br>
+                    <p>Animation Lead: Barton Ting, Benny Fan
+                    <br>Animation and Storyboard: Barton Ting, Benny Fan
+                    <br>Music, Sfx: <a href="https://www.instagram.com/voranah/">VORANAH</a>
+                    <br>Cube Room Designer: Crystal Lo</p>
+                    </div>
+                </div>
+            </div>
+
+<div id="proj-jjk" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text"><img src="https://win98icons.alexmeub.com/icons/png/game_solitaire-0.png" width="16"> JJK Domain</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('proj-jjk')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('proj-jjk')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('proj-jjk')">X</div>
+                    </div>
+                </div>
+                <div class="window-body">
+                    <h2>Domain Expansion Web Canvas</h2>
+                    <p>High-refresh rate canvas animations showcasing interactive modern particle systems, rendering spatial coordinates with advanced mathematical algorithms.</p>
+                    <div class="project-grid">
+                        <img src="https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=300&q=80" alt="JJK 1" onclick="openImageViewer(this.src)">
+                        <img src="https://images.unsplash.com/photo-1533158326339-7f3cf2404354?w=300&q=80" alt="JJK 2" onclick="openImageViewer(this.src)">
+                        <img src="https://images.unsplash.com/photo-1561715276-a2d087060f1d?w=300&q=80" alt="JJK 3" onclick="openImageViewer(this.src)">
+                    </div>
+                </div>
+            </div>
+
+<div id="proj-wonsoju" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text"><img src="https://win98icons.alexmeub.com/icons/png/globe_map-5.png" width="16">ComplexCon 2024</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('proj-wonsoju')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('proj-wonsoju')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('proj-wonsoju')">X</div>
+                    </div>
+                </div>
+                <div class="window-body">
+                    <h2>Wonsoju @ComplexCon 2024</h2>
+                    <p>A minimalist design for Wonsoju x Casetify colab booth @ComplexCon 2024, highlight of the booth are the archway LED and the Disco globe configured on auto-spin, drawing eyeballs and queues as photospot.</p>
+                    <div class="project-grid">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/wonsoju25.webp" alt="Soju 1" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/wonsoju15.webp" alt="Soju 2" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/wonsoju6.webp" alt="Soju 3" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/wonsoju24.webp" alt="Soju 4" onclick="openImageViewer(this.src)">
+                        <video autoplay muted loop playsinline src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/BehindSceneWonsoju.mp4" height="150" onclick="openMediaPlayer('https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/BehindSceneWonsoju.mp4')">
+                        </video>
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/wonsoju3.webp" alt="Soju 5" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/wonsoju19.webp" alt="Soju 6" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/wonsoju7.webp" alt="Soju 7" onclick="openImageViewer(this.src)">
+                        <img src="https://pub-0143ea8245794385b9160a3146a8360e.r2.dev/projects/casetify/wonsoju/wonsoju8.webp" alt="Soju 8" onclick="openImageViewer(this.src)">
+                    </div>
+                    <br>
+                    <h3>Credits</h3>
+                    <hr><br>
+                    <p>Pop-up Design: Barton Ting
+                    <br>3D Modeling: Barton Ting, Adrian Chan 
+                    <br>Graphics: Coco Fung
+                    <br>Creative Lead: Crystal Lo</p>
+                </div>
+            </div>
+
+<div id="w98-image-viewer" class="window" style="max-width: 600px; height: 400px;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/paint_old-1.png" width="16">
+                        <span id="viewer-title-filename">ImageViewer.exe</span>
+                    </div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('w98-image-viewer')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('w98-image-viewer')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('w98-image-viewer')">X</div>
+                    </div>
+                </div>
+                <div class="window-body w98-image-viewer-body">
+                    <div class="viewer-toolbar">
+                        <div class="viewer-btn" onclick="closeWindow('w98-image-viewer')">Close</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Edit</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Zoom</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Help</div>
+                    </div>
+                    <div class="viewer-canvas-container">
+                        <img id="viewer-target-image" src="" alt="Viewer Render">
+                    </div>
+                </div>
+            </div>
+
+<div id="w98-media-player" class="window" style="max-width: 500px; height: 380px;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/mplayer_11-1.png" width="16">
+                        <span id="player-title-filename">mplay32.exe</span>
+                    </div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('w98-media-player')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('w98-media-player')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeMediaPlayer()">X</div>
+                    </div>
+                </div>
+                <div class="window-body w98-image-viewer-body">
+                    <div class="viewer-toolbar">
+                        <div class="viewer-btn" onclick="closeMediaPlayer()">Close</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">View</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Play</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Favorites</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Help</div>
+                    </div>
+                    <div class="player-video-frame">
+                        <video id="player-target-video"></video>
+                    </div>
+                    <div class="player-seek-bar">
+                        <div class="player-seek-handle" id="player-seek-thumb"></div>
+                    </div>
+                    <div class="player-controls">
+                        <div class="player-btn-group">
+                            <div class="player-control-btn" onclick="document.getElementById('player-target-video').play()">▶</div>
+                            <div class="player-control-btn" onclick="document.getElementById('player-target-video').pause()">❚❚</div>
+                            <div class="player-control-btn" onclick="const v = document.getElementById('player-target-video'); v.pause(); v.currentTime = 0;">■</div>
+                        </div>
+                        <div class="player-btn-group">
+                            <div class="player-control-btn" onclick="document.getElementById('player-target-video').currentTime -= 5">◄◄</div>
+                            <div class="player-control-btn" onclick="document.getElementById('player-target-video').currentTime += 5">►►</div>
+                        </div>
+                    </div>
+                    <div class="player-status-bar" id="player-status-text">
+                        Ready
+                    </div>
+                </div>
+            </div>
+
+<div id="w98-internet-explorer" class="window" style="max-width: 750px; height: 500px;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/msie2-2.png" width="16">
+                        Internet Browser
+                    </div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('w98-internet-explorer')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('w98-internet-explorer')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('w98-internet-explorer')">X</div>
+                    </div>
+                </div>
+                <div class="window-body w98-image-viewer-body">
+                    <div class="viewer-toolbar">
+                        <div class="viewer-btn" onclick="closeWindow('w98-internet-explorer')">Back</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Edit</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">View</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Favorites</div>
+                        <div class="viewer-btn" style="color:gray; cursor:default;">Help</div>
+                    </div>
+                    <div class="w98-ie-address-bar">
+                        <span>Address</span>
+                        <div class="w98-ie-input-frame">
+                            <input type="text" id="ie-address-input" value="about:blank" readonly>
+                        </div>
+                        <div class="w98-ie-go-btn">Go</div>
+                    </div>
+                    <div class="ie-iframe-container">
+                        <iframe id="ie-target-frame" src=""></iframe>
+                    </div>
+                </div>
+            </div>
+
+<div id="banana" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        🐒<img src="" width="2"> Banana Clicker</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('banana')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('banana')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('banana')">X</div>
+                    </div>
+                </div>
+<iframe src="banana_clicker_game.html" width="100%" height="100%" loading="lazy"></iframe>
+            </div>
+
+<div id="game-doom" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                      <img src="https://user-images.githubusercontent.com/63191757/107875047-8c7bed80-6eb5-11eb-92b0-5580b2a4ec51.png" width="16"> DOOM</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('game-doom')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('game-doom')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('game-doom')">X</div>
+                    </div>
+                </div>
+<iframe src="https://cssdoom.wtf/" width="100%" height="100%" loading="lazy"></iframe>
+            </div>
+
+<div id="chatbox" class="window" style="max-width: 400px; height: 430px;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        ✒️<img src="" width="1">Leave A Message</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('chatbox')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('chatbox')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('chatbox')">X</div>
+                    </div>
+                </div>
+<iframe src="https://www3.cbox.ws/box/?boxid=3557211&boxtag=xUp5I0" width="100%" height="100%" allowtransparency="yes" allow="autoplay" frameborder="0" marginheight="0" marginwidth="0" scrolling="auto" loading="lazy"></iframe>
+            </div>
+            
+<div id="resume_software" class="window">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/gears-1.png" width="16">Skills</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('resume_software')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('resume_software')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('resume_software')">X</div>
+                    </div>
+                </div>
+<iframe src="resume_software.html" width="100%" height="100%" loading="lazy"></iframe>
+            </div> 
+            
+<div id="aboutme_tradingcard" class="window" style="max-width: 400px; height: 660px;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/directory_open_file_mydocs-0.png" width="16">About Me</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('aboutme_tradingcard')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('aboutme_tradingcard')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('aboutme_tradingcard')">X</div>
+                    </div>
+                </div>
+<iframe src="tradingcard.html" width="100%" height="100%" loading="lazy"></iframe>
+            </div>
+            
+<div id="mission_control" class="window" style="max-width: 400px; height: 660px;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/directory_open_file_mydocs-0.png" width="16">Mission Control</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('mission_control')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('mission_control')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('mission_control')">X</div>
+                    </div>
+                </div>
+<iframe src="mission_control_game.html" width="100%" height="100%" loading="lazy"></iframe>
+            </div>  
+
+<div id="worm" class="window" style="max-width: 100%; height: 600px;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://images.emojiterra.com/google/noto-emoji/animated-emoji/1f41b.gif" width="16">Worm II</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('worm')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('worm')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('worm')">X</div>
+                    </div>
+                </div>
+<iframe src="snake.html" width="100%" height="100%" loading="lazy"></iframe>
+</div>  
+
+<div id="sequencer" class="window" style="max-width: 100%; height: 65%;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://images.emojiterra.com/google/android-11/512px/1f3b9.png" width="16">Pattern Sequencer</div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('sequencer')">_</div>
+                        <div class="win-ctrl-btn max-btn" onclick="toggleMaximize('sequencer')">⛶</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('sequencer')">X</div>
+                    </div>
+                </div>
+<iframe src="pattern_sequencer.html" width="100%" height="100%" loading="lazy"></iframe>
+</div> 
+          
+<div id="display-properties-win" class="window" style="max-width: 400px; height: 430px;">
+                <div class="title-bar" onpointerdown="dragStart(event)">
+                    <div class="title-text">
+                        <img src="https://win98icons.alexmeub.com/icons/png/display_properties-1.png" width="16">
+                        Display Properties
+                    </div>
+                    <div class="title-controls">
+                        <div class="win-ctrl-btn" onclick="minimizeWindow('display-properties-win')">_</div>
+                        <div class="win-ctrl-btn close-btn" onclick="closeWindow('display-properties-win')">X</div>
+                    </div>
+                </div>
+                <div class="window-body w98-display-body">
+                    <div class="w98-tabs">
+                        <div class="w98-tab active-tab">Background</div>
+                        <div class="w98-tab" style="color: grey; cursor: not-allowed;">Screen Saver</div>
+                        <div class="w98-tab" style="color: grey; cursor: not-allowed;">Rule34</div>
+                    </div>
+                    <div class="w98-tab-content">
+                        <div class="w98-monitor-preview-container">
+                            <div id="monitor-preview" class="w98-monitor-preview">
+                                <video id="monitor-preview-video" autoplay muted loop playsinline></video>
+                                <iframe id="monitor-preview-iframe"></iframe>
+                            </div>
+                            <div class="w98-monitor-stand"></div>
+                            <div class="w98-monitor-base"></div>
+                        </div>
+                        
+                        <div class="w98-wallpaper-selector">
+                            <p style="margin-bottom: 4px;">Select a video or a picture as your desktop wallpaper:</p>
+                            <div class="w98-listbox" id="wallpaper-list">
+                            </div>
+                        </div>
+
+                        <div class="w98-dialog-buttons">
+                            <button class="w98-btn" onclick="applyWallpaper()">OK</button>
+                            <button class="w98-btn" onclick="closeWindow('display-properties-win')">Cancel</button>
+                            <button class="w98-btn" id="apply-btn" onclick="applyWallpaper()" disabled>Apply</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+<div id="start-menu" class="w98-start-menu">
+    <div class="start-menu-sidebar">
+        <span> </span>
+    </div>
+    <div class="start-menu-links">
+
+        <!-- System & General Utilities -->
+        <button class="start-menu-item" onclick="openWindow('aboutme_tradingcard'); hideStartMenu();">
+            <img src="https://win98icons.alexmeub.com/icons/png/users-2.png" alt="Icon"> About Me
+        </button>
+        <button class="start-menu-item" onclick="openWindow('resume-win'); hideStartMenu();">
+            <img src="https://win98icons.alexmeub.com/icons/png/printer-2.png" alt="Icon"> Resume
+        </button>
+                        <div class="start-menu-divider"></div>
+        <!-- Projects Sub-Menu -->
+        <div class="start-menu-item has-submenu">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <img src="https://win98icons.alexmeub.com/icons/png/directory_open_cabinet_fc-2.png" alt="Projects Icon"> Projects
+            </div>
+            <div class="start-submenu">
+                <button class="start-menu-item" onclick="openWindow('proj-murakami'); hideStartMenu();">
+                    <img src="https://www.kaikaikiki.com/favicon.ico" alt="Icon"> Murakami
+                </button>
+                <button class="start-menu-item" onclick="openWindow('proj-evangelion'); hideStartMenu();">
+                    <img src="https://static.wikia.nocookie.net/evangelion/images/4/4a/Site-favicon.ico/" alt="Icon"> Evangelion
+                </button>
+                <button class="start-menu-item" onclick="openWindow('proj-starwars'); hideStartMenu();">
+                    <img src="https://lumiere-a.akamaihd.net/v1/images/sw-the-mandalorian-and-grogu-sw-favicon-512x512_cf5319d3.png" alt="Icon"> Star Wars
+                </button>
+                <button class="start-menu-item" onclick="openWindow('proj-wonsoju'); hideStartMenu();">
+                    <img src="https://win98icons.alexmeub.com/icons/png/globe_map-5.png" alt="Icon"> ComplexCon 2024
+                </button>
+                <button class="start-menu-item" onclick="openWindow('proj-animation'); hideStartMenu();">
+                    <img src="https://win98icons.alexmeub.com/icons/png/movie_maker-1.png" alt="Icon"> Animations
+                </button>
+            </div>
+        </div>
+
+        <!-- Games Sub-Menu -->
+        <div class="start-menu-item has-submenu">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <img src="https://win98icons.alexmeub.com/icons/png/joystick-2.png" alt="Games Icon"> Games
+            </div>
+            <div class="start-submenu">
+                <button class="start-menu-item" onclick="openWindow('minesweeper-win'); hideStartMenu();">
+                    <img src="assets/img/Microsoft_Minesweeper_(1990).svg" alt="Icon"> Minesweeper
+                </button>
+                <button class="start-menu-item" onclick="openWindow('banana'); hideStartMenu();">
+                    <span style="font-size: 14px;">🍌</span> Banana Clicker
+                </button>
+              <!--  <button class="start-menu-item" onclick="openWindow('mission_control'); hideStartMenu();">
+                    <img src="https://win98icons.alexmeub.com/icons/png/channels-2.png" alt="Mission Control"> Mission Control
+                </button> -->
+                <button class="start-menu-item" onclick="openWindow('worm'); hideStartMenu();">
+                    <img src="https://images.emojiterra.com/google/noto-emoji/animated-emoji/1f41b.gif" alt="Worm II"> Worm II
+                </button>
+                <button class="start-menu-item" onclick="openWindow('sequencer'); hideStartMenu();">
+                    <img src="https://images.emojiterra.com/google/android-11/512px/1f3b9.png" alt="Icon"> Sequencer
+                </button>
+            </div>
+        </div>
+
+        <div class="start-menu-divider"></div>
+
+        <!-- System & General Utilities -->
+        <button class="start-menu-item" onclick="openWindow('chatbox'); hideStartMenu();">
+            <img src="https://win98icons.alexmeub.com/icons/png/mailbox_world-0.png" alt="Icon"> ChatBox
+        </button>
+        <button class="start-menu-item" id="clippy-tray-toggle" title="Summon/Unsummon Clippy">
+            <img src="assets/img/icons/clippy.png" alt="Clippy"> Call/Shoo Clippy
+        </button>
+        <button class="start-menu-item" onclick="openWindow('display-properties-win'); hideStartMenu();">
+            <img src="https://win98icons.alexmeub.com/icons/png/display_properties-1.png" alt="Settings"> Display Properties
+        </button>
+    </div>
+</div>
+
+<footer class="w98-taskbar">
+            <div class="w98-start-btn" id="start-btn" onclick="toggleStartMenu(event)">
+                <img src="assets/img/ting_favicon3.jpg" alt="Win logo">
+                START
+            </div>
+
+<div class="w98-tray">
+                <div class="tray-icons">
+                    <a href="https://www.instagram.com/barton.ting/" target="_blank" class="tray-icon" title="Instagram">
+                        <img src="https://cdn-icons-png.flaticon.com/512/174/174855.png" alt="Instagram">
+                    </a>
+                    <a href="https://www.linkedin.com/in/barton-ting-52828237/" target="_blank" class="tray-icon" title="LinkedIn">
+                        <img src="https://cdn-icons-png.flaticon.com/512/174/174857.png" alt="LinkedIn">
+                    </a>
+
+                    <a href="mailto:ting.barton@gmail.com" class="tray-icon" title="Email Me">
+                        <img src="https://win98icons.alexmeub.com/icons/png/outlook_express-4.png" alt="Email">
+                    </a>
+                </div>
+                <div class="w98-clock" id="system-clock">12:00 PM</div>
+            </div>
+        </footer>
+    </div>
+
+    <div id="desktop-context-menu" class="w98-context-menu">
+        <div class="context-menu-item" onclick="openWindow('aboutme_tradingcard'); hideContextMenu()"><span>About Me</span></div>
+        <div class="context-menu-item" onclick="openWindow('work-win'); hideContextMenu()"><span>My Work</span></div>
+        <div class="context-menu-item" onclick="openWindow('minesweeper-win'); hideContextMenu()"><span>Minesweeper</span></div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" onclick="window.location.reload(); hideContextMenu()"><span>Refresh</span></div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" onclick="openWindow('display-properties-win'); hideContextMenu()"><span>Properties</span></div>
+    </div>
+
+    <div id="bsod-screen" class="bsod-overlay">
+        <h1>Curtains</h1>
+        <p>A fatal exception 0E has occurred at 0157:BF801E8F in TingOS. The current application will be terminated.</p>
+        <p>* Press any button below to restore your timeline safely.</p>
+        <p>Error: RECYCLE_BIN_OVERFLOW_DESIGN_ASSETS</p>
+        <center>
+            <button class="bsod-center-btn" onclick="dismissBSOD()">Press here to continue</button>
+        </center>
+    </div>
+
+    <canvas id="singularity-canvas"></canvas>
+
+    <div id="retro-reload-container">
+        <button class="w98-btn" onclick="window.location.reload();" style="font-size:14px; font-weight:bold; padding:8px 24px;">Reload</button>
+    </div>
+</div>
+    <script type="module">
+        import { initAgent } from "https://unpkg.com/clippyjs/dist/index.mjs";
+        import * as agents from "https://unpkg.com/clippyjs/dist/agents/index.mjs";
+
+        let clippyAgent = null;
+        let clippyVisible = true;
+
+        async function startClippy() {
+            try {
+                // Initialize Clippy with working asset paths
+                // (agents.Clippy has the "GoodBye" and "Idle1_1" animations)
+                clippyAgent = await initAgent(agents.Clippy);
+
+                const targetX = window.innerWidth - 150;
+                const targetY = window.innerHeight - 150;
+                // Place instantly (duration 0) so the "Show" appear animation
+                // plays right away instead of queuing behind a 1s slide
+                clippyAgent.moveTo(targetX, targetY, 0);
+
+                // show() (non-fast) plays the agent's "Show" appear animation
+                clippyAgent.show();
+                clippyAgent.speak("Click the Agent icon in the tray to hide me, or summon me back!");
+
+                // Array of funny responses for Clippy to cycle through
+                const phrases = [
+                    "Wanna change a wallpaper? Click the Display Properties",
+                    "You'd think microslop would've brought me back first now that AI is a thing...",
+                    "If you want my opinion, I think he's a pretty swell guy!",
+                    "There's more of his work in the Start Menu~",
+                    "Leave a message in the Chatbox, he loves reading them!",
+                    "Hmm, fascinating choice.",
+                    "Don't worry, I am tracking all your inputs!"
+                ];
+
+                // Pool of animations safe to play at random: exclude the
+                // idle loops and the transitional ones (Show/Hide/GoodBye)
+                // that would blank or move the sprite
+                const animPool = clippyAgent.animations().filter(a =>
+                    !a.startsWith("Idle") && a !== "Show" && a !== "Hide" && a !== "GoodBye");
+
+                function playRandomAnimation() {
+                    if (!clippyAgent || !clippyVisible || !animPool.length) return;
+                    clippyAgent.play(animPool[Math.floor(Math.random() * animPool.length)]);
+                }
+
+                // Random animation every 10 seconds while Clippy is visible
+                setInterval(playRandomAnimation, 10000);
+
+                // Speak a random phrase and play a random animation only when
+                // Clippy itself is clicked/tapped. (clippyjs exposes its
+                // element as agent._el; clicks elsewhere should not trigger it.)
+                clippyAgent._el.addEventListener('click', (event) => {
+                    if (!clippyAgent || !clippyVisible) return;
+                    event.stopPropagation();
+
+                    // Pick a random phrase from our array
+                    const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)];
+                    clippyAgent.speak(randomPhrase);
+                    playRandomAnimation();
+                });
+
+            } catch (error) {
+                console.error("Clippy failed to load:", error);
+            }
+        }
+
+        function toggleClippy(event) {
+            if (event) event.stopPropagation();
+            if (!clippyAgent) return;
+
+            if (clippyVisible) {
+                clippyVisible = false;
+                // Wave goodbye first, then hide() (non-fast) plays the "Hide"
+                // leave animation and hides the element when it finishes.
+                // hide() clears the action queue, so it must run in the
+                // play() completion callback rather than right after it.
+                if (!clippyAgent.play("GoodBye", 5000, () => clippyAgent.hide())) {
+                    clippyAgent.hide();
+                }
+            } else {
+                // Clear any stale queued actions so the "Show" appear
+                // animation plays immediately on resummon
+                clippyAgent.stop();
+                clippyAgent.show();
+                clippyVisible = true;
+                // Settle into the "Greeting" animation after appearing
+                clippyAgent.play("Greeting");
+                clippyAgent.speak("I have returned!");
+            }
+        }
+
+        // Run setup and bind tray button click context handler
+        startClippy();
+        document.getElementById('clippy-tray-toggle').addEventListener('click', toggleClippy);
+    </script>
+
+  
+    <script>
+        let activeTarget = null;
+        let startX = 0, startY = 0;
+
+        /* --- Global Desktop Event Controller --- */
+        function handleDesktopClick() {
+            hideStartMenu();
+            hideContextMenu();
+        }
+
+        /* --- Start Menu Engine Functions --- */
+        function toggleStartMenu(event) {
+            event.stopPropagation(); 
+            const menu = document.getElementById('start-menu');
+            const btn = document.getElementById('start-btn');
+            
+            if (menu.style.display === 'flex') {
+                hideStartMenu();
+            } else {
+                menu.style.display = 'flex';
+                btn.classList.add('pressed');
+            }
+        }
+
+        function hideStartMenu() {
+            document.getElementById('start-menu').style.display = 'none';
+            document.getElementById('start-btn').classList.remove('pressed');
+        }
+
+        /* --- Authentic Right-Click Context Menu Logic --- */
+        function showContextMenu(e) {
+            e.preventDefault();
+            // Block inside window titles or taskbars to prevent weird overlapping behaviors
+            if (e.target.closest('.window') || e.target.closest('.w98-taskbar')) return;
+            
+            const contextMenu = document.getElementById('desktop-context-menu');
+            contextMenu.style.display = 'block';
+            contextMenu.style.left = e.clientX + 'px';
+            contextMenu.style.top = e.clientY + 'px';
+        }
+
+        function hideContextMenu() {
+            document.getElementById('desktop-context-menu').style.display = 'none';
+        }
+
+        /* --- Fake Blue Screen of Death Trigger Engines --- */
+        function triggerBSOD() {
+            document.getElementById('bsod-screen').style.display = 'block';
+        }
+
+        function dismissBSOD() {
+            document.getElementById('bsod-screen').style.display = 'none';
+        }
+
+        /* --- Window Openers & Logic Engines --- */
+        function openWindow(id) {
+            const win = document.getElementById(id);
+            win.style.display = 'flex';
+            
+            if (window.innerWidth > 650 && !win.classList.contains('maximized-window')) {
+                win.style.top = '45%';
+                win.style.left = '50%';
+                win.style.transform = 'translate(-50%, -50%)';
+            } else if (window.innerWidth <= 650) {
+                win.style.top = '';
+                win.style.left = '';
+                win.style.transform = '';
+                win.style.width = '';
+                win.style.height = '';
+            }
+            
+            focusWindow(win);
+            if(id === 'minesweeper-win') { resetMinesweeper(); }
+        }
+
+        function closeWindow(id) {
+            const win = document.getElementById(id);
+            win.style.display = 'none';
+            if(win.classList.contains('maximized-window')) {
+                toggleMaximize(id);
+            }
+        }
+
+        function minimizeWindow(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+         /* --- A download Resume Button --- */
+        function downloadPDF(pdfUrl, fileName) {
+            fetch(pdfUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.blob();
+                })
+                .then(blob => {
+                    const localUrl = window.URL.createObjectURL(blob);
+                    const tempLink = document.createElement('a');
+                    tempLink.href = localUrl;
+                    tempLink.download = fileName;
+                    document.body.appendChild(tempLink);
+                    tempLink.click();
+                    document.body.removeChild(tempLink);
+                    window.URL.revokeObjectURL(localUrl);
+                })
+                .catch(error => {
+                    console.error('There was a problem with the download:', error);
+                    alert('Failed to download the PDF. See console for details.');
+                });
+        }
+      
+        /* --- Maximize / Restore Window Management Layout Engine --- */
+        function toggleMaximize(id) {
+            const win = document.getElementById(id);
+            const maxBtn = win.querySelector('.max-btn');
+            if (!maxBtn) return; 
+            
+            if (win.classList.contains('maximized-window')) {
+                win.classList.remove('maximized-window');
+                maxBtn.textContent = "⛶";
+                
+                if(win.dataset.preMaxW) {
+                    win.style.width = win.dataset.preMaxW;
+                    win.style.height = win.dataset.preMaxH;
+                    win.style.top = win.dataset.preMaxTop;
+                    win.style.left = win.dataset.preMaxLeft;
+                    win.style.transform = win.dataset.preMaxTransform || 'none';
+                } else {
+                    win.style.top = '45%';
+                    win.style.left = '50%';
+                    win.style.transform = 'translate(-50%, -50%)';
+                }
+            } else {
+                win.dataset.preMaxW = win.style.width;
+                win.dataset.preMaxH = win.style.height;
+                win.dataset.preMaxTop = win.style.top;
+                win.dataset.preMaxLeft = win.style.left;
+                win.dataset.preMaxTransform = win.style.transform;
+                
+                win.classList.add('maximized-window');
+                maxBtn.textContent = "🗗";
+                
+                win.style.top = '';
+                win.style.left = '';
+                win.style.transform = '';
+                win.style.width = '';
+                win.style.height = '';
+            }
+        }
+
+        function focusWindow(focusedWin) {
+            document.querySelectorAll('.window').forEach(w => w.classList.remove('active-window'));
+            focusedWin.classList.add('active-window');
+        }
+
+        /* --- Custom Windows 98 Image Viewer Opener --- */
+        function openImageViewer(imageSrc) {
+            const imgElement = document.getElementById('viewer-target-image');
+            const titleElement = document.getElementById('viewer-title-filename');
+            
+            let filename = "Image.jpg";
+            try {
+                const urlObj = new URL(imageSrc);
+                const pathParts = urlObj.pathname.split('/');
+                const lastPart = pathParts[pathParts.length - 1];
+                if(lastPart && lastPart.includes('.')) {
+                    filename = lastPart.split('?')[0];
+                } else if (imageSrc.includes('unsplash.com')) {
+                    filename = "Unsplash_Photo.jpg";
+                }
+            } catch(e) {
+                filename = "Image.jpg";
+            }
+            
+            titleElement.textContent = filename + " - Picture Viewer";
+            imgElement.src = imageSrc;
+            
+            openWindow('w98-image-viewer');
+        }
+
+        /* --- Internet Explorer Window Activation Engine --- */
+        function openInternetExplorer(targetUrl) {
+            const ieFrame = document.getElementById('ie-target-frame');
+            const addressInput = document.getElementById('ie-address-input');
+            
+            addressInput.value = targetUrl;
+            ieFrame.src = targetUrl;
+            
+            openWindow('w98-internet-explorer');
+        }
+
+        /* --- Windows Media Player Engine Logic --- */
+        function openMediaPlayer(videoSrc) {
+            const videoElement = document.getElementById('player-target-video');
+            const titleElement = document.getElementById('player-title-filename');
+            const statusElement = document.getElementById('player-status-text');
+            const thumbElement = document.getElementById('player-seek-thumb');
+            
+            let filename = "file.mp4";
+            try {
+                const urlObj = new URL(videoSrc);
+                const pathParts = urlObj.pathname.split('/');
+                const lastPart = pathParts[pathParts.length - 1];
+                if (lastPart && lastPart.includes('.')) {
+                    filename = lastPart.split('?')[0];
+                }
+            } catch(e) {
+                filename = "file.mp4";
+            }
+            
+            titleElement.textContent = filename + " - Media Player";
+            statusElement.textContent = "Opening file...";
+            
+            videoElement.src = videoSrc;
+            openWindow('w98-media-player');
+            videoElement.play();
+
+            videoElement.oncanplay = () => { statusElement.textContent = "Ready"; };
+            videoElement.onplay = () => { statusElement.textContent = "Playing"; };
+            videoElement.onpause = () => { statusElement.textContent = "Paused"; };
+            
+            videoElement.ontimeupdate = () => {
+                if (videoElement.duration) {
+                    const percentage = (videoElement.currentTime / videoElement.duration) * 100;
+                    thumbElement.style.left = `calc(${percentage}% - 5px)`;
+                }
+            };
+        }
+
+        function closeMediaPlayer() {
+            const videoElement = document.getElementById('player-target-video');
+            videoElement.pause();
+            videoElement.src = ""; 
+            closeWindow('w98-media-player');
+        }
+
+        /* --- Drag Engine Hook --- */
+        function dragStart(e) {
+            if (e.target.closest('.title-controls')) return;
+            if (window.innerWidth <= 650) return;
+
+            activeTarget = e.target.closest('.window');
+            if (activeTarget.classList.contains('maximized-window')) return; 
+            
+            focusWindow(activeTarget);
+
+            const rect = activeTarget.getBoundingClientRect();
+
+            if (activeTarget.style.transform.includes('translate(-50%, -50%)')) {
+                activeTarget.style.transform = 'none';
+                activeTarget.style.width = rect.width + 'px';
+                activeTarget.style.height = rect.height + 'px';
+                activeTarget.style.top = rect.top + 'px';
+                activeTarget.style.left = rect.left + 'px';
+            }
+
+            startX = e.clientX - rect.left;
+            startY = e.clientY - rect.top;
+
+            e.target.setPointerCapture(e.pointerId);
+            
+            e.target.addEventListener('pointermove', dragMove);
+            e.target.addEventListener('pointerup', dragEnd);
+        }
+
+        function dragMove(e) {
+            if (!activeTarget) return;
+            let newX = e.clientX - startX;
+            let newY = e.clientY - startY;
+
+            if(newY < 0) newY = 0; 
+            if(newX < 0) newX = 0;
+
+            activeTarget.style.left = newX + 'px';
+            activeTarget.style.top = newY + 'px';
+        }
+
+        function dragEnd(e) {
+            if (!activeTarget) return;
+            e.target.removeEventListener('pointermove', dragMove);
+            e.target.removeEventListener('pointerup', dragEnd);
+            activeTarget = null;
+        }
+
+        /* --- Resize Observer --- */
+        const resizeObserver = new ResizeObserver(entries => {
+            for (let entry of entries) {
+                const target = entry.target;
+                if (window.innerWidth <= 650 || target.classList.contains('maximized-window')) continue; 
+                
+                if (target.style.transform.includes('translate(-50%, -50%)')) {
+                    const rect = target.getBoundingClientRect();
+                    target.style.transform = 'none';
+                    target.style.top = rect.top + 'px';
+                    target.style.left = rect.left + 'px';
+                    target.style.width = rect.width + 'px';
+                    target.style.height = rect.height + 'px';
+                }
+            }
+        });
+        document.querySelectorAll('.window').forEach(win => resizeObserver.observe(win));
+
+        /* --- Dynamic Tray Clock Script --- */
+        function updateClock() {
+            const now = new Date();
+            let hours = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            document.getElementById('system-clock').textContent = `${hours}:${minutes} ${ampm}`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        /* --- Wallpaper Sample Database Object Array --- */
+        const wallpaperOptions = [
+            { name: "Blessing", url: "assets/img/wallpaper/buddha_wallpaper_bitmap3.webp" },
+            { name: "Windows 98 Teal (Solid)", url: "" },
+            { name: "Windows 98 Setup", url: "assets/img/wallpaper/wallpaper_win95.webp" },
+            { name: "Matrix Morpheus", url: "https://rezmason.github.io/matrix/?version=morpheus&skipIntro=false", isLink: true },
+            { name: "Matrix Motion", url: "https://rezmason.github.io/matrix/?skipIntro=false", isLink: true }, 
+            { name: "Train", url: "assets/img/wallpaper/wallpaper_video1.mp4" },
+            { name: "Vaporwave", url: "assets/img/wallpaper/wallpaper_vapor1.webp" },
+            { name: "Hackerman", url: "assets/img/wallpaper/wallpaper_hackerman.webp" },
+            { name: "The Bliss", url: "assets/img/wallpaper/wallpaper_bliss.webp" },
+            { name: "90sCGI", url: "assets/img/wallpaper/wallpaper_90sCG.webp" },
+            { name: "Event Horizon", url: "assets/img/wallpaper/wallpaper_grid2.jpg" },
+            { name: "Gridlock", url: "assets/img/wallpaper/wallpaper_video3.mp4" },
+            { name: "Cyberpunk Grid Vector", url: "assets/img/wallpaper/wallpaper_grid3.jpg" }
+        ];
+
+        let selectedWallpaperUrl = wallpaperOptions[0].url;
+        let selectedWallpaperIsLink = false;
+
+        function initDisplayProperties() {
+            const listbox = document.getElementById('wallpaper-list');
+            const preview = document.getElementById('monitor-preview');
+            if(!listbox) return;
+            preview.style.backgroundImage = `url('${wallpaperOptions[0].url}')`;
+            
+            wallpaperOptions.forEach((option, index) => {
+                const item = document.createElement('div');
+                item.className = `w98-listbox-item ${index === 0 ? 'selected' : ''}`;
+                item.textContent = option.name;
+                item.onclick = () => selectWallpaperItem(item, option.url, option.isLink);
+                listbox.appendChild(item);
+            });
+        }
+
+        function selectWallpaperItem(element, url, isLink) {
+            document.querySelectorAll('.w98-listbox-item').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            
+            selectedWallpaperUrl = url;
+            selectedWallpaperIsLink = !!isLink;
+            
+            const preview = document.getElementById('monitor-preview');
+            const previewVideo = document.getElementById('monitor-preview-video');
+            const previewIframe = document.getElementById('monitor-preview-iframe');
+            const applyBtn = document.getElementById('apply-btn');
+            
+            previewVideo.style.display = "none";
+            previewVideo.pause();
+            previewIframe.style.display = "none";
+            previewIframe.src = "";
+            preview.style.backgroundImage = "none";
+
+            if (isLink) {
+                previewIframe.src = url;
+                previewIframe.style.display = "block";
+            } else if (url && url.toLowerCase().endsWith('.mp4')) {
+                previewVideo.src = url;
+                previewVideo.style.display = "block";
+                previewVideo.play();
+            } else if (url) {
+                preview.style.background = `url('${url}')`;
+                preview.style.backgroundSize = "cover";
+                preview.style.backgroundPosition = "center";
+            } else {
+                preview.style.background = "#008080"; 
+            }
+            
+            applyBtn.removeAttribute('disabled');
+        }
+
+        function applyWallpaper() {
+            const desktop = document.querySelector('.desktop');
+            const desktopVideo = document.getElementById('main-desktop-video-bg');
+            const desktopIframe = document.getElementById('main-desktop-iframe-bg');
+            const applyBtn = document.getElementById('apply-btn');
+            
+            desktopVideo.style.display = "none";
+            desktopVideo.pause();
+            desktopVideo.src = "";
+            desktopIframe.style.display = "none";
+            desktopIframe.src = "";
+            desktop.style.backgroundImage = "none";
+
+            if (selectedWallpaperIsLink) {
+                desktopIframe.src = selectedWallpaperUrl;
+                desktopIframe.style.display = "block";
+            } else if (selectedWallpaperUrl && selectedWallpaperUrl.toLowerCase().endsWith('.mp4')) {
+                desktopVideo.src = selectedWallpaperUrl;
+                desktopVideo.style.display = "block";
+                desktopVideo.play();
+            } else if (selectedWallpaperUrl) {
+                desktop.style.backgroundImage = `url('${selectedWallpaperUrl}')`;
+                desktop.style.backgroundSize = "cover";
+                desktop.style.backgroundPosition = "center";
+            } else {
+                document.body.style.background = "#008080";
+                desktop.style.backgroundColor = "#008080";
+            }
+            
+            applyBtn.setAttribute('disabled', 'true');
+        }
+
+        /* --- Fully Functional Lightweight 9x9 Minesweeper Engine --- */
+        let msGrid = [];
+        let msMines = 10;
+        let msTimerInterval = null;
+        let msTimeElapsed = 0;
+        let msGameOver = false;
+
+        function resetMinesweeper() {
+            clearInterval(msTimerInterval);
+            msTimerInterval = null;
+            msTimeElapsed = 0;
+            msGameOver = false;
+            document.getElementById('ms-timer').textContent = "000";
+            document.getElementById('ms-mine-count').textContent = "010";
+            document.getElementById('ms-reset-btn').textContent = "🙂";
+            
+            buildMinesweeperGrid();
+        }
+
+        function buildMinesweeperGrid() {
+            const gridEl = document.getElementById('ms-grid-element');
+            gridEl.innerHTML = '';
+            msGrid = Array(81).fill(0).map(() => ({ mine: false, revealed: false, count: 0 }));
+
+            // Distribute 10 bombs randomly
+            let minesPlaced = 0;
+            while(minesPlaced < msMines) {
+                let idx = Math.floor(Math.random() * 81);
+                if(!msGrid[idx].mine) {
+                    msGrid[idx].mine = true;
+                    minesPlaced++;
+                }
+            }
+
+            // Map and parse localized safe perimeter metrics
+            for(let i=0; i<81; i++) {
+                if(msGrid[i].mine) continue;
+                let r = Math.floor(i / 9), c = i % 9, count = 0;
+                for(let x=-1; x<=1; x++) {
+                    for(let y=-1; y<=1; y++) {
+                        let nr = r + x, nc = c + y;
+                        if(nr >= 0 && nr < 9 && nc >= 0 && nc < 9 && msGrid[nr * 9 + nc].mine) count++;
+                    }
+                }
+                msGrid[i].count = count;
+            }
+
+            // Append fully reactive rendering nodes to view matrix
+            for(let i=0; i<81; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'ms-cell';
+                cell.dataset.index = i;
+                cell.onclick = () => revealMscell(i);
+                gridEl.appendChild(cell);
+            }
+        }
+
+        function revealMscell(idx) {
+            if(msGameOver || msGrid[idx].revealed) return;
+            
+            // Fire up system internal logic clock framework instantly on initial keyclick input action
+            if(!msTimerInterval) {
+                msTimerInterval = setInterval(() => {
+                    msTimeElapsed = Math.min(msTimeElapsed + 1, 999);
+                    document.getElementById('ms-timer').textContent = String(msTimeElapsed).padStart(3, '0');
+                }, 1000);
+            }
+
+            const cellEl = document.getElementById('ms-grid-element').children[idx];
+            msGrid[idx].revealed = true;
+
+            if(msGrid[idx].mine) {
+                cellEl.classList.add('mine');
+                cellEl.textContent = '💣';
+                endMinesweeper(false);
+                return;
+            }
+
+            cellEl.classList.add('revealed');
+            if(msGrid[idx].count > 0) {
+                cellEl.textContent = msGrid[idx].count;
+                // Standard Minesweeper UI text color mapping
+                const colors = ["", "blue", "green", "red", "darkblue", "brown", "cyan", "black", "gray"];
+                cellEl.style.color = colors[msGrid[idx].count];
+            } else {
+                // Flood-fill logic for blank nodes
+                let r = Math.floor(idx / 9), c = idx % 9;
+                for(let x=-1; x<=1; x++) {
+                    for(let y=-1; y<=1; y++) {
+                        let nr = r + x, nc = c + y;
+                        if(nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+                            let nIdx = nr * 9 + nc;
+                            if(!msGrid[nIdx].revealed) revealMscell(nIdx);
+                        }
+                    }
+                }
+            }
+
+            // Scan completion states
+            if(msGrid.filter(c => !c.mine && !c.revealed).length === 0) {
+                endMinesweeper(true);
+            }
+        }
+
+        function endMinesweeper(win) {
+            msGameOver = true;
+            clearInterval(msTimerInterval);
+            document.getElementById('ms-reset-btn').textContent = win ? "😎" : "😵";
+            if(!win) {
+                msGrid.forEach((c, i) => {
+                    if(c.mine) {
+                        const el = document.getElementById('ms-grid-element').children[i];
+                        el.classList.add('revealed');
+                        el.textContent = '💣';
+                    }
+                });
+            }
+        }
+
+        initDisplayProperties();
+    </script>
+</body>
+</html>

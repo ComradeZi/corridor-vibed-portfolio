@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Worm II - Full Screen</title>
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0a0a0a;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .game-app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: #0a0a0a;
+      overflow: hidden;
+    }
+    /* LCD Display - full width, top half */
+    .lcd-display {
+      width: 100%;
+      height: 50%;
+      background-color: #0a0a0a;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      font-family: monospace;
+      border-bottom: 2px solid #1a1a1a;
+    }
+    /* Scoreboard Header Bar */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #1a1a1a;
+      padding: 4px 8px;
+      font-size: clamp(10px, 3vh, 18px);
+      font-weight: bold;
+      color: #72db85;
+      border-bottom: 2px solid #222222;
+      height: 32px;
+      box-sizing: border-box;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    /* Bonus Progress Timer Line */
+    #bonus-timer-bar {
+      position: absolute;
+      top: 32px;
+      left: 0;
+      height: 4px;
+      background-color: #ffd700;
+      width: 0%;
+      z-index: 3;
+      transition: width 0.1s linear;
+    }
+    /* LCD content wrapper - applies the fisheye distortion */
+    .lcd-content {
+      width: 100%;
+      flex-grow: 1;
+      position: relative;
+      overflow: hidden;
+      filter: url(#fisheye);
+      z-index: 1;
+    }
+    /* Dedicated 3D Canvas Host Container */
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      background-color: #0a0a0a;
+      display: block;
+      position: relative;
+    }
+    #canvas-container canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+    /* Scanlines overlay */
+    .lcd-display::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.18) 0px,
+        rgba(0, 0, 0, 0.18) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 10;
+    }
+    /* Vignette overlay */
+    .lcd-display::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: radial-gradient(
+        ellipse at center,
+        transparent 50%,
+        rgba(0, 0, 0, 0.55) 100%
+      );
+      pointer-events: none;
+      z-index: 11;
+    }
+    .screen-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(10, 10, 10, 0.92);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: #72db85;
+      text-align: center;
+      z-index: 5;
+    }
+    .screen-overlay h2 {
+      margin: 0 0 8px 0;
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 900;
+      font-size: clamp(22px, 8vh, 56px);
+      letter-spacing: 1px;
+    }
+    .screen-overlay p {
+      margin: 4px 0;
+      font-size: clamp(12px, 4vh, 24px);
+      font-weight: bold;
+    }
+    .hidden {
+      display: none !important;
+    }
+    /* Controls - bottom half */
+    .controls {
+      width: 100%;
+      height: 50%;
+      position: relative;
+      background: #111;
+      touch-action: none;
+    }
+
+    /* Traditional keyboard-style arrow key cluster */
+    .dpad {
+      position: absolute;
+      top: 8%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 66%;
+      height: 60%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 4%;
+    }
+
+    .key-btn {
+      width: 100%;
+      height: 100%;
+      border: 4px solid;
+      border-radius: 4px;
+      background: #c0c0c0;
+      color: #ffffff;
+      font-size: clamp(22px, 9vh, 52px);
+      font-weight: bold;
+      font-family: Arial, Helvetica, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+      /* Classic Windows 95 beveled button look */
+      border-color: #ffffff #808080 #808080 #ffffff;
+      box-shadow:
+        0 4px 0 #404040,
+        0 5px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.05s ease, box-shadow 0.05s ease, background-color 0.05s ease;
+      text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25);
+    }
+    .key-btn:active, .key-btn.active-key {
+      transform: translateY(3px);
+      background: #b0b0b0;
+      border-color: #808080 #ffffff #ffffff #808080;
+      box-shadow:
+        0 1px 0 #404040,
+        0 2px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    #btn-up { grid-column: 2; grid-row: 1; }
+    #btn-left { grid-column: 1; grid-row: 2; }
+    #btn-down { grid-column: 2; grid-row: 2; }
+    #btn-right { grid-column: 3; grid-row: 2; }
+
+    .action-btn {
+      position: absolute;
+      bottom: 6%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 36%;
+      height: 16%;
+      font-size: clamp(12px, 4.5vh, 24px);
+    }
+    .action-btn:active, .action-btn.active-key {
+      transform: translateX(-50%) translateY(3px);
+    }
+
+    @media (max-height: 500px) {
+      .lcd-display { height: 55%; }
+      .controls { height: 45%; }
+    }
+  </style>
+</head>
+<body>
+<div class="game-app">
+  <div class="lcd-display">
+    <div class="hud">
+      <span id="score-label">SCORE: 0000</span>
+      <span id="speed-label">Lv1</span>
+    </div>
+    <div id="bonus-timer-bar"></div>
+    <div class="lcd-content">
+      <div id="canvas-container"></div>
+    </div>
+    <div id="splash-screen" class="screen-overlay">
+      <h2>WORM II</h2>
+      <p>Press Space or ACTION</p>
+      <p>to Play</p>
+      <p style="font-size: clamp(10px, 3vh, 18px); margin-top: 8px; opacity: 0.8;">Arrows to Move · Space to Start</p>
+    </div>
+    <div id="gameover-screen" class="screen-overlay hidden">
+      <h2>GAME OVER</h2>
+      <p>Score: <span id="final-score">0</span></p>
+      <p>Press Space or ACTION</p>
+      <p>to Restart</p>
+    </div>
+
+    <div id="pause-screen" class="screen-overlay hidden">
+      <h2>PAUSED</h2>
+      <p>Press Space or ACTION</p>
+      <p>to Resume</p>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="dpad">
+      <button id="btn-up" class="key-btn" type="button">▲</button>
+      <button id="btn-left" class="key-btn" type="button">◄</button>
+      <button id="btn-down" class="key-btn" type="button">▼</button>
+      <button id="btn-right" class="key-btn" type="button">►</button>
+    </div>
+    <button id="btn-action" class="key-btn action-btn" type="button">ACTION</button>
+  </div>
+</div>
+<script>
+  // --- RETRO SOUND SYNTHESIZER ---
+  let audioCtx = null;
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) {
+        audioCtx = new AudioContext();
+      }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+  function playTone(freq, type, duration) {
+    if (!audioCtx) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || 'square';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+      // MEMORY FIX: Explicitly disconnect Web Audio nodes after playing
+      setTimeout(() => {
+        osc.disconnect();
+        gain.disconnect();
+      }, (duration + 0.1) * 1000);
+    } catch (e) {}
+  }
+  function playKeyClickSound() {
+    initAudio();
+    playTone(800, 'triangle', 0.03);
+  }
+  function playEatSound() {
+    initAudio();
+    playTone(600, 'square', 0.05);
+    setTimeout(() => playTone(1200, 'square', 0.06), 50);
+  }
+  function playBonusEatSound() {
+    initAudio();
+    [523, 659, 783, 1046].forEach((f, i) => {
+      setTimeout(() => playTone(f, 'square', 0.08), i * 45);
+    });
+  }
+  function playLevelUpSound() {
+    initAudio();
+    [440, 554, 659, 880, 1108].forEach((f, i) => {
+      setTimeout(() => playTone(f, 'triangle', 0.1), i * 60);
+    });
+  }
+  function playGameOverSound() {
+    initAudio();
+    const notes = [400, 300, 200, 150];
+    notes.forEach((freq, idx) => {
+      setTimeout(() => playTone(freq, 'sawtooth', 0.12), idx * 120);
+    });
+  }
+  // --- THREE.JS SCENE SETUP ---
+  const container = document.getElementById('canvas-container');
+  const rows = 14;
+  // Size the board to the LCD's aspect ratio so the playfield fills the
+  // full boundary with uniform 1:1 square grid cells
+  let cols = 22;
+  (function sizeBoardToDisplay() {
+    const rect = container.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      cols = Math.max(12, Math.round(rows * (rect.width / rect.height)));
+    }
+  })();
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0a0a);
+  // Orthographic camera keeps the board filling the LCD regardless of aspect ratio
+  const camera = new THREE.OrthographicCamera(-13, 13, 9, -9, 0.1, 1000);
+  camera.position.set(0, 18, 1);
+  camera.lookAt(0, -0.5, 0);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2.0));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+  function updateCameraAndRenderer() {
+    const rect = container.getBoundingClientRect();
+    const width = Math.floor(rect.width);
+    const height = Math.floor(rect.height);
+    const aspect = width / height;
+    const boardWidth = cols;
+    const boardHeight = rows;
+    let viewWidth, viewHeight;
+    if (aspect >= boardWidth / boardHeight) {
+      viewHeight = boardHeight;
+      viewWidth = viewHeight * aspect;
+    } else {
+      viewWidth = boardWidth;
+      viewHeight = viewWidth / aspect;
+    }
+    camera.left = -viewWidth / 2;
+    camera.right = viewWidth / 2;
+    camera.top = viewHeight / 2;
+    camera.bottom = -viewHeight / 2;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+  }
+  window.addEventListener('resize', updateCameraAndRenderer);
+  updateCameraAndRenderer();
+
+  // Generate a displacement map for the CSS fisheye SVG filter
+  function createFisheyeDisplacementMap(size) {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const imageData = ctx.createImageData(size, size);
+    const data = imageData.data;
+
+    const cx = size / 2;
+    const cy = size / 2;
+    const maxDist = Math.sqrt(cx * cx + cy * cy);
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const norm = dist / maxDist;
+
+        // Barrel distortion: push pixels toward the edges from the center
+        const strength = .12;
+        const displacementX = -strength * dx * norm * norm;
+        const displacementY = -strength * dy * norm * norm;
+
+        // Clamp to [-1, 1] for the 0-255 map range
+        const clampedX = Math.max(-1, Math.min(1, displacementX));
+        const clampedY = Math.max(-1, Math.min(1, displacementY));
+
+        const idx = (y * size + x) * 4;
+        data[idx] = 128 + Math.floor(clampedX * 127);
+        data[idx + 1] = 128 + Math.floor(clampedY * 127);
+        data[idx + 2] = 128;
+        data[idx + 3] = 255;
+      }
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+    return canvas.toDataURL('image/png');
+  }
+
+  function applyFisheyeFilter() {
+    const mapImg = document.getElementById('fisheye-map');
+    if (mapImg) {
+      const dataUrl = createFisheyeDisplacementMap(128);
+      mapImg.setAttribute('href', dataUrl);
+      mapImg.setAttribute('xlink:href', dataUrl);
+    }
+  }
+  applyFisheyeFilter();
+
+  const ambientLight = new THREE.AmbientLight(0x666666, 0.95);
+  scene.add(ambientLight);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.3);
+  dirLight.position.set(8, 22, 10);
+  dirLight.castShadow = true;
+  // PERFORMANCE FIX: Optimized shadow map size for mobile GPUs
+  dirLight.shadow.mapSize.width = 512;
+  dirLight.shadow.mapSize.height = 512;
+  scene.add(dirLight);
+  // --- PREALLOCATED SHARED GEOMETRIES & MATERIALS (CRITICAL VRAM FIX) ---
+  const snakeFillMat = new THREE.MeshLambertMaterial({ color: 0x053a18, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const snakeWireLineMat = new THREE.LineBasicMaterial({ color: 0x20ff55, linewidth: 1 });
+  const foodFillMat = new THREE.MeshLambertMaterial({ color: 0x661100, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const foodWireLineMat = new THREE.LineBasicMaterial({ color: 0xff8800, linewidth: 1 });
+  const bonusFillMat = new THREE.MeshLambertMaterial({ color: 0x553300, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const bonusWireLineMat = new THREE.LineBasicMaterial({ color: 0xffd700, linewidth: 1 });
+  const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const eyeIrisMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  // Rounded-rectangle extrusion gives each body segment a small round edge bevel
+  function roundedRectShape(size, r) {
+    const s = new THREE.Shape();
+    const h = size / 2;
+    s.moveTo(-h + r, -h);
+    s.lineTo(h - r, -h);
+    s.quadraticCurveTo(h, -h, h, -h + r);
+    s.lineTo(h, h - r);
+    s.quadraticCurveTo(h, h, h - r, h);
+    s.lineTo(-h + r, h);
+    s.quadraticCurveTo(-h, h, -h, h - r);
+    s.lineTo(-h, -h + r);
+    s.quadraticCurveTo(-h, -h, -h + r, -h);
+    return s;
+  }
+  function beveledBodyGeo(size, height) {
+    const geo = new THREE.ExtrudeGeometry(roundedRectShape(size, size * 0.22), {
+      depth: height - 0.16,
+      bevelEnabled: true,
+      bevelThickness: 0.08,
+      bevelSize: 0.08,
+      bevelSegments: 2,
+      curveSegments: 4
+    });
+    geo.translate(0, 0, -(height - 0.16) / 2);
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  }
+  // Common Snake Head/Body Geometries instantiated ONCE
+  // Hexagonal prism head (flat face points forward, i.e. -z)
+  const geoHexHead = new THREE.CylinderGeometry(0.52, 0.52, 0.5, 6);
+  const geoHexHeadWire = new THREE.EdgesGeometry(geoHexHead);
+  const geoEyeWhite = new THREE.SphereGeometry(0.16, 10, 8);
+  const geoEyeIris = new THREE.SphereGeometry(0.09, 8, 6);
+  const geoBodyDot = beveledBodyGeo(0.95, 1.15);
+  const geoBodyDotWire = new THREE.EdgesGeometry(geoBodyDot, 25);
+  const geoBodyNormal = beveledBodyGeo(0.8, 0.7);
+  const geoBodyNormalWire = new THREE.EdgesGeometry(geoBodyNormal, 25);
+  const geoTongueStem = new THREE.BoxGeometry(0.08, 0.04, 0.45);
+  const geoTongueFork = new THREE.BoxGeometry(0.06, 0.04, 0.22);
+  const tongueMat = new THREE.MeshBasicMaterial({ color: 0xff3333 });
+  // --- GROUND & ENVIRONMENT ---
+  function createProceduralTerrainTexture() {
+    const cellPx = 16;
+    const w = (cols + 2) * cellPx;
+    const h = (rows + 2) * cellPx;
+    const canvasTex = document.createElement('canvas');
+    canvasTex.width = w;
+    canvasTex.height = h;
+    const c = canvasTex.getContext('2d');
+    c.fillStyle = '#2b3d2b';
+    c.fillRect(0, 0, w, h);
+    // One checker square per grid cell so the grid reads as uniform 1:1 squares
+    c.fillStyle = '#223322';
+    for (let gx = 0; gx < cols + 2; gx++) {
+      for (let gy = 0; gy < rows + 2; gy++) {
+        if ((gx + gy) % 2 === 0) c.fillRect(gx * cellPx, gy * cellPx, cellPx, cellPx);
+      }
+    }
+    c.fillStyle = '#1c2b1c';
+    for (let i = 0; i < 150; i++) {
+      let px = Math.random() * w;
+      let py = Math.random() * h;
+      c.fillRect(px, py, 2, 2);
+    }
+    const texture = new THREE.CanvasTexture(canvasTex);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(1, 1);
+    return texture;
+  }
+  const terrainTex = createProceduralTerrainTexture();
+  const groundGeo = new THREE.BoxGeometry(cols + 2, 1.5, rows + 2);
+  const groundMat = new THREE.MeshLambertMaterial({ map: terrainTex, color: 0xffffff });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.position.set(0, -0.75, 0);
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const cliffGeo = new THREE.BoxGeometry(cols + 2.2, 3, rows + 2.2);
+  const cliffMat = new THREE.MeshLambertMaterial({ color: 0x182618 });
+  const cliff = new THREE.Mesh(cliffGeo, cliffMat);
+  cliff.position.set(0, -2.25, 0);
+  scene.add(cliff);
+  const outerGrassGeo = new THREE.PlaneGeometry(80, 80);
+  const outerGrassMat = new THREE.MeshLambertMaterial({ color: 0x1c2b1c });
+  const outerGrass = new THREE.Mesh(outerGrassGeo, outerGrassMat);
+  outerGrass.rotation.x = -Math.PI / 2;
+  outerGrass.position.set(0, -1.5, 0);
+  outerGrass.receiveShadow = true;
+  scene.add(outerGrass);
+  // SWAYING GRASS TUFTS (Optimized count for mobile performance)
+  const grassGroup = new THREE.Group();
+  const grassBlades = [];
+  const grassGeo = new THREE.ConeGeometry(0.12, 0.45, 3);
+  const grassMat = new THREE.MeshLambertMaterial({ color: 0x223322 });
+  for (let i = 0; i < 300; i++) {
+    const blade = new THREE.Mesh(grassGeo, grassMat);
+    let rx = (Math.random() - 0.5) * (cols + 20);
+    let rz = (Math.random() - 0.5) * (rows + 20);
+    if (Math.abs(rx) < cols / 2 && Math.abs(rz) < rows / 2) {
+      rx += (rx > 0 ? 3 : -3);
+    }
+    blade.position.set(rx, -1.25, rz);
+    blade.rotation.x = (Math.random() - 0.5) * 0.2;
+    blade.rotation.z = (Math.random() - 0.5) * 0.2;
+    grassGroup.add(blade);
+    grassBlades.push(blade);
+  }
+  scene.add(grassGroup);
+  // Environment Border Trees
+  const envGroup = new THREE.Group();
+  const trunkGeo = new THREE.CylinderGeometry(0.12, 0.2, 1.2, 5);
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x0f1a0f });
+  const leavesGeo = new THREE.ConeGeometry(0.75, 1.8, 5);
+  const leavesMat = new THREE.MeshLambertMaterial({ color: 0x182618 });
+  function createLowPolyTree(x, z) {
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+    trunk.position.y = 0.6;
+    trunk.castShadow = true;
+    tree.add(trunk);
+    const leaves = new THREE.Mesh(leavesGeo, leavesMat);
+    leaves.position.y = 1.8;
+    leaves.castShadow = true;
+    tree.add(leaves);
+    tree.position.set(x, 0, z);
+    return tree;
+  }
+  const marginX = cols / 2 + 0.8;
+  const marginZ = rows / 2 + 0.8;
+
+  // Evenly distribute trees around the ground border
+  const targetSpacing = 4.0;
+  const longSideCount = Math.max(2, Math.round((marginX * 2) / targetSpacing));
+  const shortSideCount = Math.max(2, Math.round((marginZ * 2) / targetSpacing));
+  const longSpacing = (marginX * 2) / longSideCount;
+  const shortSpacing = (marginZ * 2) / shortSideCount;
+
+  function addTree(x, z) {
+    envGroup.add(createLowPolyTree(x, z));
+  }
+
+  // Four corners
+  addTree(marginX, marginZ);
+  addTree(marginX, -marginZ);
+  addTree(-marginX, marginZ);
+  addTree(-marginX, -marginZ);
+
+  // Top and bottom edges (excluding corners)
+  for (let i = 1; i < longSideCount; i++) {
+    const x = -marginX + i * longSpacing;
+    addTree(x, marginZ);
+    addTree(x, -marginZ);
+  }
+
+  // Left and right edges (excluding corners)
+  for (let i = 1; i < shortSideCount; i++) {
+    const z = -marginZ + i * shortSpacing;
+    addTree(marginX, z);
+    addTree(-marginX, z);
+  }
+
+  scene.add(envGroup);
+  // 3D Wireframe Orange Food Cube
+  const foodGroup = new THREE.Group();
+  const foodGeo = new THREE.BoxGeometry(0.85, 0.85, 0.85);
+  const foodMeshInner = new THREE.Mesh(foodGeo, foodFillMat);
+  const foodMeshWire = new THREE.LineSegments(new THREE.EdgesGeometry(foodGeo), foodWireLineMat);
+  foodGroup.add(foodMeshInner);
+  foodGroup.add(foodMeshWire);
+  scene.add(foodGroup);
+  // 3D Bonus Item (Gold Diamond)
+  const bonusGroup = new THREE.Group();
+  const bonusGeo = new THREE.OctahedronGeometry(0.6, 0);
+  const bonusInner = new THREE.Mesh(bonusGeo, bonusFillMat);
+  const bonusWire = new THREE.LineSegments(new THREE.EdgesGeometry(bonusGeo), bonusWireLineMat);
+  bonusGroup.add(bonusInner);
+  bonusGroup.add(bonusWire);
+  bonusGroup.visible = false;
+  scene.add(bonusGroup);
+  // 3D Snake Group Container
+  const snakeGroup = new THREE.Group();
+  scene.add(snakeGroup);
+  // GAME ENGINE STATE
+  let snake = [];
+  let direction = { x: 1, y: 0 };
+  let nextDirection = { x: 1, y: 0 };
+  let food = { x: 0, y: 0 };
+  let bonusActive = false;
+  let bonusPos = { x: -1, y: -1 };
+  let bonusTimer = 0;
+  let bonusMaxTime = 30;
+  let foodsEatenCount = 0;
+  let score = 0;
+  let gameInterval = null;
+  let isRunning = false;
+  let currentSpeed = 100;
+  let rainbowEffectTimer = 0;
+  let rainbowMaxDuration = 40;
+  const splashScreen = document.getElementById('splash-screen');
+  const gameoverScreen = document.getElementById('gameover-screen');
+  const pauseScreen = document.getElementById('pause-screen');
+  const scoreLabel = document.getElementById('score-label');
+  const speedLabel = document.getElementById('speed-label');
+  const finalScore = document.getElementById('final-score');
+  const bonusTimerBar = document.getElementById('bonus-timer-bar');
+  function gridToWorld(x, y) {
+    return {
+      x: x - cols / 2 + 0.5,
+      z: y - rows / 2 + 0.5
+    };
+  }
+  function initGame() {
+    initAudio();
+    snake = [
+      { x: 6, y: 7, hasDot: false },
+      { x: 5, y: 7, hasDot: false },
+      { x: 4, y: 7, hasDot: false }
+    ];
+    direction = { x: 1, y: 0 };
+    nextDirection = { x: 1, y: 0 };
+    score = 0;
+    currentSpeed = 100;
+    foodsEatenCount = 0;
+    rainbowEffectTimer = 0;
+    bonusActive = false;
+    bonusGroup.visible = false;
+    bonusTimerBar.style.width = '0%';
+    updateHUD();
+    spawnFood();
+    splashScreen.classList.add('hidden');
+    gameoverScreen.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    if (gameInterval) clearInterval(gameInterval);
+    gameInterval = setInterval(gameLoop, currentSpeed);
+    isRunning = true;
+  }
+  function pauseGame() {
+    isRunning = false;
+    if (gameInterval) clearInterval(gameInterval);
+    pauseScreen.classList.remove('hidden');
+  }
+  function resumeGame() {
+    isRunning = true;
+    pauseScreen.classList.add('hidden');
+    if (gameInterval) clearInterval(gameInterval);
+    gameInterval = setInterval(gameLoop, currentSpeed);
+  }
+  function spawnFood() {
+    let validPosition = false;
+    while (!validPosition) {
+      food.x = Math.floor(Math.random() * cols);
+      food.y = Math.floor(Math.random() * rows);
+      validPosition = !snake.some(cell => cell.x === food.x && cell.y === food.y) &&
+                      !(bonusActive && bonusPos.x === food.x && bonusPos.y === food.y);
+    }
+    const pos = gridToWorld(food.x, food.y);
+    foodGroup.position.set(pos.x, 0.45, pos.z);
+  }
+  function spawnBonus() {
+    let validPosition = false;
+    while (!validPosition) {
+      bonusPos.x = Math.floor(Math.random() * cols);
+      bonusPos.y = Math.floor(Math.random() * rows);
+      validPosition = !snake.some(cell => cell.x === bonusPos.x && cell.y === bonusPos.y) &&
+                      !(food.x === bonusPos.x && food.y === bonusPos.y);
+    }
+    const pos = gridToWorld(bonusPos.x, bonusPos.y);
+    bonusGroup.position.set(pos.x, 0.6, pos.z);
+    bonusActive = true;
+    bonusGroup.visible = true;
+    bonusTimer = bonusMaxTime;
+  }
+  function gameLoop() {
+    direction = nextDirection;
+    let headX = snake[0].x + direction.x;
+    let headY = snake[0].y + direction.y;
+    if (headX < 0) headX = cols - 1;
+    if (headX >= cols) headX = 0;
+    if (headY < 0) headY = rows - 1;
+    if (headY >= rows) headY = 0;
+    if (snake.some(cell => cell.x === headX && cell.y === headY)) {
+      endGame();
+      return;
+    }
+    let ateFood = (headX === food.x && headY === food.y);
+    let ateBonus = (bonusActive && headX === bonusPos.x && headY === bonusPos.y);
+    if (bonusActive) {
+      bonusTimer--;
+      let pct = (bonusTimer / bonusMaxTime) * 100;
+      bonusTimerBar.style.width = `${Math.max(0, pct)}%`;
+      if (bonusTimer <= 0) {
+        bonusActive = false;
+        bonusGroup.visible = false;
+        bonusTimerBar.style.width = '0%';
+      }
+    }
+    for (let i = snake.length - 1; i > 0; i--) {
+      snake[i].hasDot = snake[i - 1].hasDot;
+    }
+    snake.unshift({ x: headX, y: headY, hasDot: ateFood || ateBonus });
+    if (ateFood) {
+      playEatSound();
+      score += 10;
+      foodsEatenCount++;
+      if (score % 50 === 0) {
+        rainbowEffectTimer = rainbowMaxDuration;
+        playLevelUpSound();
+        if (currentSpeed > 40) {
+          currentSpeed -= 8;
+          clearInterval(gameInterval);
+          gameInterval = setInterval(gameLoop, currentSpeed);
+        }
+      }
+      updateHUD();
+      spawnFood();
+      if (foodsEatenCount % 5 === 0 && !bonusActive) {
+        spawnBonus();
+      }
+    } else if (ateBonus) {
+      playBonusEatSound();
+      score += 30;
+      if (score % 50 === 0) {
+        rainbowEffectTimer = rainbowMaxDuration;
+        playLevelUpSound();
+      }
+      bonusActive = false;
+      bonusGroup.visible = false;
+      bonusTimerBar.style.width = '0%';
+      updateHUD();
+    } else {
+      snake.pop();
+    }
+    render3DSnake();
+  }
+  // --- RENDER 3D SNAKE (WITH CRITICAL VRAM LEAK FIXES) ---
+  function render3DSnake() {
+    // DISPOSE AND CLEAN OLD MESHES BEFORE CLEARING GROUP
+    while (snakeGroup.children.length > 0) {
+      const obj = snakeGroup.children[0];
+      snakeGroup.remove(obj);
+      obj.traverse((child) => {
+        // Free dynamically allocated rainbow materials
+        if (child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach(m => { if (m.isDynamicRainbow) m.dispose(); });
+          } else if (child.material.isDynamicRainbow) {
+            child.material.dispose();
+          }
+        }
+      });
+    }
+    let head = snake[0];
+    let nextX = (head.x + direction.x + cols) % cols;
+    let nextY = (head.y + direction.y + rows) % rows;
+    let isNextToTarget = (nextX === food.x && nextY === food.y) ||
+                         (bonusActive && nextX === bonusPos.x && nextY === bonusPos.y);
+    snake.forEach((cell, index) => {
+      const pos = gridToWorld(cell.x, cell.y);
+      const segmentGroup = new THREE.Group();
+      let currentFillMat = snakeFillMat;
+      let currentWireMat = snakeWireLineMat;
+      // Rainbow Glow dynamic material calculation
+      if (rainbowEffectTimer > 0) {
+        let hue = ((Date.now() * 0.005) - (index / snake.length) * 0.8) % 1.0;
+        if (hue < 0) hue += 1.0;
+        currentFillMat = new THREE.MeshLambertMaterial({
+          color: new THREE.Color().setHSL(hue, 0.9, 0.4),
+          polygonOffset: true,
+          polygonOffsetFactor: 1,
+          polygonOffsetUnits: 1
+        });
+        currentFillMat.isDynamicRainbow = true;
+        currentWireMat = new THREE.LineBasicMaterial({
+          color: new THREE.Color().setHSL(hue, 1.0, 0.75),
+          linewidth: 1.5
+        });
+        currentWireMat.isDynamicRainbow = true;
+      }
+      if (index === 0) {
+        // --- 3D SNAKE HEAD (hexagonal prism) ---
+        const headPivot = new THREE.Group();
+        const hexInner = new THREE.Mesh(geoHexHead, currentFillMat);
+        const hexWire = new THREE.LineSegments(geoHexHeadWire, currentWireMat);
+        hexInner.position.y = 0.25;
+        hexWire.position.y = 0.25;
+        headPivot.add(hexInner);
+        headPivot.add(hexWire);
+        // Googly eyes: white ball with a large black iris, angled toward the front
+        [-1, 1].forEach(side => {
+          const white = new THREE.Mesh(geoEyeWhite, eyeWhiteMat);
+          white.position.set(side * 0.2, 0.56, -0.16);
+          headPivot.add(white);
+          const iris = new THREE.Mesh(geoEyeIris, eyeIrisMat);
+          iris.position.set(side * 0.2, 0.65, -0.26);
+          headPivot.add(iris);
+        });
+        // Forked tongue that flicks out when food is directly ahead
+        const tongue = new THREE.Group();
+        const stem = new THREE.Mesh(geoTongueStem, tongueMat);
+        stem.position.z = -0.2;
+        tongue.add(stem);
+        const forkL = new THREE.Mesh(geoTongueFork, tongueMat);
+        forkL.position.set(-0.07, 0, -0.5);
+        forkL.rotation.y = 0.35;
+        tongue.add(forkL);
+        const forkR = new THREE.Mesh(geoTongueFork, tongueMat);
+        forkR.position.set(0.07, 0, -0.5);
+        forkR.rotation.y = -0.35;
+        tongue.add(forkR);
+        tongue.position.set(0, 0.1, -0.5);
+        if (isNextToTarget) {
+          tongue.scale.z = 0.6 + 0.4 * Math.abs(Math.sin(Date.now() * 0.02));
+        } else {
+          tongue.scale.z = 0.25;
+        }
+        headPivot.add(tongue);
+        let rotY = 0;
+        if (direction.x === 1) rotY = Math.PI / 2;
+        else if (direction.x === -1) rotY = -Math.PI / 2;
+        else if (direction.y === 1) rotY = Math.PI;
+        else if (direction.y === -1) rotY = 0;
+        headPivot.rotation.y = rotY;
+        segmentGroup.add(headPivot);
+        segmentGroup.position.set(pos.x, 0.45, pos.z);
+      } else {
+        // --- 3D SNAKE BODY ---
+        let boxGeo, wireGeo, segY;
+        if (cell.hasDot) {
+          boxGeo = geoBodyDot;
+          wireGeo = geoBodyDotWire;
+          segY = 0.55;
+        } else {
+          boxGeo = geoBodyNormal;
+          wireGeo = geoBodyNormalWire;
+          segY = 0.38;
+        }
+        // Taper the tail: the last two segments shrink down to a point-ish end
+        let taper = 1;
+        if (index === snake.length - 1) taper = 0.45;
+        else if (index === snake.length - 2 && snake.length > 3) taper = 0.7;
+        segmentGroup.scale.setScalar(taper);
+        segmentGroup.position.set(pos.x, segY * taper, pos.z);
+        const innerFill = new THREE.Mesh(boxGeo, currentFillMat);
+        const thinWire = new THREE.LineSegments(wireGeo, currentWireMat);
+        segmentGroup.add(innerFill);
+        segmentGroup.add(thinWire);
+      }
+      snakeGroup.add(segmentGroup);
+    });
+  }
+  function animate() {
+    requestAnimationFrame(animate);
+    // Swaying Grass Animation
+    const t = Date.now() * 0.003;
+    grassBlades.forEach((b, i) => {
+      b.rotation.z = Math.sin(t + i) * 0.12;
+    });
+    // Rainbow Effect Timer Countdown
+    if (rainbowEffectTimer > 0) {
+      rainbowEffectTimer--;
+      render3DSnake();
+    }
+    if (foodGroup) {
+      foodGroup.rotation.y += 0.05;
+      foodGroup.rotation.x += 0.02;
+      foodGroup.position.y = 0.5 + Math.sin(Date.now() * 0.006) * 0.12;
+    }
+    if (bonusActive && bonusGroup) {
+      bonusGroup.rotation.y += 0.08;
+      bonusGroup.position.y = 0.6 + Math.sin(Date.now() * 0.01) * 0.18;
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+  function updateHUD() {
+    scoreLabel.innerText = `SCORE: ${String(score).padStart(4, '0')}`;
+    const currentLevel = Math.min(9, Math.floor(score / 50) + 1);
+    speedLabel.innerText = `Lv${currentLevel}`;
+  }
+  function endGame() {
+    isRunning = false;
+    clearInterval(gameInterval);
+    playGameOverSound();
+    finalScore.innerText = score;
+    bonusTimerBar.style.width = '0%';
+    pauseScreen.classList.add('hidden');
+    gameoverScreen.classList.remove('hidden');
+  }
+  function handleInput(cmd) {
+    playKeyClickSound();
+
+    if (!isRunning) {
+      if (cmd === 'ACTION' || cmd === 'START') {
+        if (!gameoverScreen.classList.contains('hidden')) {
+          initGame();
+        } else if (!pauseScreen.classList.contains('hidden')) {
+          resumeGame();
+        } else {
+          initGame();
+        }
+      } else if (cmd === 'UP' && splashScreen.classList.contains('hidden') === false) {
+        initGame();
+      }
+      return;
+    }
+
+    if (cmd === 'ACTION' || cmd === 'START') {
+      pauseGame();
+      return;
+    }
+
+    switch (cmd) {
+      case 'UP':
+        if (direction.y !== 1) nextDirection = { x: 0, y: -1 };
+        break;
+      case 'DOWN':
+        if (direction.y !== -1) nextDirection = { x: 0, y: 1 };
+        break;
+      case 'LEFT':
+        if (direction.x !== 1) nextDirection = { x: -1, y: 0 };
+        break;
+      case 'RIGHT':
+        if (direction.x !== -1) nextDirection = { x: 1, y: 0 };
+        break;
+    }
+  }
+  // Keyboard Event Handlers
+  window.addEventListener('keydown', (e) => {
+    switch (e.key) {
+      case 'ArrowUp':
+      case '2':
+        handleInput('UP'); triggerVisualFeedback('btn-up'); break;
+      case 'ArrowDown':
+      case '5':
+        handleInput('DOWN'); triggerVisualFeedback('btn-down'); break;
+      case 'ArrowLeft':
+      case '4':
+        handleInput('LEFT'); triggerVisualFeedback('btn-left'); break;
+      case 'ArrowRight':
+      case '6':
+        handleInput('RIGHT'); triggerVisualFeedback('btn-right'); break;
+      case ' ':
+      case 'Enter':
+      case '8':
+        handleInput('ACTION'); triggerVisualFeedback('btn-action'); break;
+    }
+  });
+  // Mobile Touch Controls
+  const mobileKeyMap = {
+    'btn-up': 'UP',
+    'btn-left': 'LEFT',
+    'btn-down': 'DOWN',
+    'btn-right': 'RIGHT',
+    'btn-action': 'ACTION'
+  };
+  Object.keys(mobileKeyMap).forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const command = mobileKeyMap[id];
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      handleInput(command);
+      btn.classList.add('active-key');
+    });
+    btn.addEventListener('touchend', () => {
+      btn.classList.remove('active-key');
+    });
+    btn.addEventListener('mousedown', () => {
+      handleInput(command);
+    });
+  });
+  function triggerVisualFeedback(id) {
+    const targetElement = document.getElementById(id);
+    if (targetElement) {
+      targetElement.classList.add('active-key');
+      setTimeout(() => targetElement.classList.remove('active-key'), 100);
+    }
+  }
+  render3DSnake();
+</script>
+<svg style="position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none;" aria-hidden="true">
+  <defs>
+    <filter id="fisheye" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feImage id="fisheye-map" result="map" width="100%" height="100%" preserveAspectRatio="none"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="40" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+</body>
+</html>

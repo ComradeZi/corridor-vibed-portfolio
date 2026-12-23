@@ -12,11 +12,28 @@ cartridges.
 
 | Version | What it is | Link |
 | --- | --- | --- |
-| **Corridor** | An endless 3D neon corridor with projects framed on the walls | [Open](https://comradezi.github.io/corridor-vibed-portfolio/) |
+| **Corridor** | An endless 3D neon corridor with projects framed on the walls | [Open](https://comradezi.github.io/corridor-vibed-portfolio/corridor.html) |
 | **Street** | A pixel art Hong Kong street where every shop is a project | [Open](https://comradezi.github.io/corridor-vibed-portfolio/street/) |
 | **Signal** | Huge type in one ink, with pictures that sharpen from coarse dots into colour | [Open](https://comradezi.github.io/corridor-vibed-portfolio/signal/) |
 | **Gadget** | A see-through 3D handheld with a cartridge for each project, plus a small game | [Open](https://comradezi.github.io/corridor-vibed-portfolio/gadget/) |
-| **Console** | A shelf of cartridges that play on a 90s console and CRT TV | Coming soon |
+| **Console** | A shelf of cartridges that play on a 90s console and CRT TV | [Open](https://comradezi.github.io/corridor-vibed-portfolio/console/) |
+
+The original Windows 95 desktop portfolio is kept at
+[`/legacy/`](https://comradezi.github.io/corridor-vibed-portfolio/legacy/).
+
+## Switching the main page
+
+The root `index.html` is a tiny redirector. The version shown when someone visits
+`bting.io` (or the GitHub Pages address above) is set by one line in it:
+
+```js
+var MAIN = "console/";
+```
+
+Change it to `"signal/"`, `"street/"`, `"gadget/"`, `"console/"` or `"corridor.html"`,
+commit and push. The address bar then shows that version's own address (for example
+`bting.io/signal/`); every version stays reachable at its own address either way.
+Query strings and `#hash` are passed through to the chosen page.
 
 ## Things to try in the corridor
 
@@ -40,8 +57,10 @@ Python installed, run this from the project folder:
 python -m http.server 8000
 ```
 
-Then open <http://localhost:8000>. The other versions are at `/street/`, `/signal/`,
-`/gadget/` and `/console/`.
+Then open <http://localhost:8000>. It redirects to the current main page (see
+[Switching the main page](#switching-the-main-page)); every version is also at its own
+address: `/street/`, `/signal/`, `/gadget/`, `/console/`, `/corridor.html` and
+`/legacy/`.
 
 If your copy includes `serve.py`, use `python serve.py 8000` instead. It also supports
 skipping through videos and loading pictures from other sites into the 3D scene.
@@ -93,8 +112,17 @@ Finished pictures are skipped, so it's safe to run them again.
 
 ### 3. Publish
 
-Pushing to `master` publishes the whole repository to GitHub Pages. Include `vendor/`,
-since the 3D versions depend on it.
+Pushing to `master` publishes the whole repository to two places:
+
+- **GitHub Pages**, at `comradezi.github.io/corridor-vibed-portfolio/`, via the workflow
+  in `.github/workflows/static.yml`.
+- **Cloudflare Worker `tingos`**, which serves `bting.io`. Its settings are in
+  `wrangler.jsonc`; keep `"name": "tingos"` so the domain and certificate already
+  attached to that Worker stay in place. `.assetsignore` keeps build helpers (Python
+  scripts, this README, `wrangler.jsonc`) from being uploaded.
+
+Include `vendor/`, since the 3D versions depend on it. Both hosts serve this one
+repository, so the switching line above applies to both.
 
 ## Hidden tools
 
