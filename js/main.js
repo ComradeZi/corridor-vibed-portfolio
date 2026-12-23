@@ -292,6 +292,7 @@ function embedInfo(html) {
   if (/lumalabs\.ai/i.test(src)) return { label: 'EXPLORE 3D SCAN', loading: 'LOADING 3D SCAN', is3D: true };
   if (/sketchfab\.com/i.test(src)) return { label: 'EXPLORE 3D MODEL', loading: 'LOADING 3D MODEL', is3D: true };
   if (/mirrorroom/i.test(src)) return { label: 'STEP INSIDE', loading: 'LOADING MIRROR ROOM', is3D: true };
+  if (/papertruck/i.test(src)) return { label: 'FOLD THE TRUCK', loading: 'LOADING PAPER TRUCK', is3D: true };
   return { label: 'LOAD EMBED' };
 }
 

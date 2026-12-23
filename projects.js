@@ -63,6 +63,10 @@ const luma = (id) =>
 const mirrorRoom = () =>
   "<iframe src=\"assets/mirrorroom/index.html\" width=\"100%\" height=\"100%\" title=\"CASETiFY Cube mirror room\" allow=\"accelerometer; gyroscope; autoplay; fullscreen\" allowfullscreen style=\"border: none;\"></iframe>";
 
+// The folding paper truck animation. data-loud hushes the corridor music, as it has its own sound.
+const paperTruck = () =>
+  "<iframe src=\"assets/papertruck/paper-truck.html\" width=\"100%\" height=\"100%\" title=\"PICI paper toy truck animation\" allow=\"autoplay; fullscreen\" allowfullscreen data-loud style=\"border: none;\"></iframe>";
+
 // Builds a Sketchfab 3D-model <iframe> embed from its model id.
 const sketchfab = (id) =>
   "<iframe title=\"A 3D model\" width=\"100%\" height=\"100%\" src=\"https://sketchfab.com/models/" + id + "/embed?autospin=0.2&autostart=1\" frameborder=\"0\" allow=\"autoplay; fullscreen; vr\" allowfullscreen></iframe>";
@@ -307,7 +311,7 @@ window.PROJECTS = [
       R2 + "piratagroup/PICI-Lai-Chi-Kok---Paper-Toy-Truck.webp",
       R2 + "piratagroup/PiciTruck_01.webp"
     ],
-    embeds: [sketchfab("60f2f12404ca43eea727aef0bf961f03")],
+    embeds: [paperTruck()],
     description:
       "A funky die-cut punch-out cardboard that folds into a toy truck — plus food truck decals and promo media materials for the pop-up truck / pasta-making event celebrating PICI's new opening in Lai Chi Kok, Hong Kong.",
     role: "Designer",

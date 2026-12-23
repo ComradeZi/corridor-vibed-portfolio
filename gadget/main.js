@@ -248,7 +248,7 @@ function picture(items, src, name, eager) {
   b.append(m);
   return b;
 }
-const frameOf = (html) => { const t = el('template'); t.innerHTML = html; return t.content.querySelector('iframe'); };
+const frameOf = (html) => { const t = el('template'); t.innerHTML = html; const f = t.content.querySelector('iframe'), s = f && f.getAttribute('src'); if (s && !/^(https?:|\/)/.test(s)) f.src = '../' + s; return f; }; // addresses in projects.js start one folder up
 
 function renderPage(i) {
   const p = projects[i], c = carts[i], page = $('page'), items = c.items;
@@ -258,7 +258,7 @@ function renderPage(i) {
   const head = el('header', 'page__head');
   head.append(el('h2', '', c.name));
 
-  const embeds = (p.embeds || []).filter(Boolean), model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam/i.test(h));
+  const embeds = (p.embeds || []).filter(Boolean), model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|papertruck/i.test(h));
   const hero = el('div', 'page__hero');
   let rest = items;
   if (model) {

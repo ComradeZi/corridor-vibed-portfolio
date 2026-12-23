@@ -336,7 +336,7 @@ function renderPage(i) {
   $('tube').style.setProperty('--text', g.text);
   page.append(el('h2', '', g.name));
   if (!p) return renderAbout(page, i);
-  const embeds = (p.embeds || []).filter(Boolean), model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|mirrorroom/i.test(h)), hero = el('div', 'page__hero');
+  const embeds = (p.embeds || []).filter(Boolean), model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|mirrorroom|papertruck/i.test(h)), hero = el('div', 'page__hero');
   let rest = items;
   if (model) {
     const box = el('div', 'scan'), f = frameOf(model), cover = items.find((s) => !isVideo(s));
@@ -410,7 +410,7 @@ const bare = () => location.pathname + location.search;
 function air(i) { // the page takes over from the 3D picture
   renderPage(i);
   state = 'tv';
-  setMood('tv');
+  setMood(tvMood());
   shown = games[i].id;
   html.classList.add('is-away');
   $('home').inert = true;

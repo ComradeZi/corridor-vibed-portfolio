@@ -165,7 +165,7 @@ export function renderProject(root, projects, index, { onClose, onStep, onView }
 
   const items = media(project);
   const embeds = (project.embeds || []).filter(Boolean);
-  const model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|mirrorroom/i.test(h));
+  const model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|mirrorroom|papertruck/i.test(h));
   const open = (k) => () => onView(items, k, shop.name);
 
   const head = el('header', 'page__head');
