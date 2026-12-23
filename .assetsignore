@@ -7,3 +7,12 @@ serve.py
 wrangler.jsonc
 *.py
 __pycache__
+
+# Version control and local tooling: the build checkout contains .git, which
+# must never be uploaded as a website asset.
+.git
+.git/
+.git/**
+.gitignore
+.wrangler
+node_modules
