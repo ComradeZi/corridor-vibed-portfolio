@@ -258,7 +258,7 @@ function renderPage(i) {
   const head = el('header', 'page__head');
   head.append(el('h2', '', c.name));
 
-  const embeds = (p.embeds || []).filter(Boolean), model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|papertruck/i.test(h));
+  const embeds = (p.embeds || []).filter(Boolean), model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|papertruck|mooncake-bunny/i.test(h));
   const hero = el('div', 'page__hero');
   let rest = items;
   if (model) {

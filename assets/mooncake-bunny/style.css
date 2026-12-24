@@ -1,0 +1,104 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #04101f;
+}
+
+[hidden] { display: none !important; }
+
+#stage {
+  position: fixed;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#stage:active { cursor: grabbing; }
+#stage canvas { display: block; }
+
+#problem {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: auto;
+  padding: 24px;
+  max-width: 34em;
+  color: #ffe6b8;
+  font: 18px/1.5 system-ui, sans-serif;
+  text-wrap: balance;
+}
+
+#controls {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+}
+#controls button {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 0;
+  border-radius: 14px;
+  background: #5c1220c4;
+  color: #ffd68f;
+  cursor: pointer;
+}
+#controls button:hover { background: #8e1b2f; }
+#controls button:focus-visible { outline: 3px solid #ffd68f; outline-offset: 2px; }
+#controls svg { display: block; fill: currentColor; }
+#play .arrow, #play.paused .bars { display: none; }
+#play.paused .arrow { display: inline; }
+#filter-button svg { stroke: currentColor; stroke-linejoin: round; }
+#filter-button.off svg { fill: none; }
+
+#filters {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  width: 232px;
+  max-height: calc(100vh - 84px);
+  overflow: auto;
+  padding: 8px 0;
+  border-radius: 14px;
+  background: #4a0f1bf2;
+  color: #ffe6b8;
+  font: 600 14px/1.2 system-ui, sans-serif;
+}
+#filters label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 16px;
+  cursor: pointer;
+}
+#filters label:first-child { height: 44px; margin-bottom: 4px; border-bottom: 1px solid #ffd68f55; }
+#filters label:hover { background: #8e1b2f; }
+#filters input {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid #ffd68f;
+  border-radius: 11px;
+  appearance: none;
+  cursor: pointer;
+}
+#filters input::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffd68f;
+  transition: transform .15s;
+}
+#filters input:checked { background: #ffd68f; }
+#filters input:checked::before { background: #4a0f1b; transform: translateX(18px); }
+#filters input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

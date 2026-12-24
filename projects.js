@@ -67,6 +67,10 @@ const mirrorRoom = () =>
 const paperTruck = () =>
   "<iframe src=\"assets/papertruck/paper-truck.html\" width=\"100%\" height=\"100%\" title=\"PICI paper toy truck animation\" allow=\"autoplay; fullscreen\" allowfullscreen data-loud style=\"border: none;\"></iframe>";
 
+// The rabbit and mooncake animation. It has no sound, so the page's music keeps playing.
+const mooncakeBunny = () =>
+  "<iframe src=\"assets/mooncake-bunny/mooncake-bunny.html\" width=\"100%\" height=\"100%\" title=\"China Tang rabbit and mooncake animation\" allow=\"fullscreen\" allowfullscreen style=\"border: none;\"></iframe>";
+
 // Builds a Sketchfab 3D-model <iframe> embed from its model id.
 const sketchfab = (id) =>
   "<iframe title=\"A 3D model\" width=\"100%\" height=\"100%\" src=\"https://sketchfab.com/models/" + id + "/embed?autospin=0.2&autostart=1\" frameborder=\"0\" allow=\"autoplay; fullscreen; vr\" allowfullscreen></iframe>";
@@ -333,7 +337,7 @@ window.PROJECTS = [
       R2 + "chinatangarfilter/20200911_MidAutumnFullMoon_PostVisual.mp4",
       R2 + "chinatangarfilter/20200911_RabbitMooncake_PostVisual_Transparent.mp4"
     ],
-    embeds: [sketchfab("4d585ee51ea9490da0f009116c35a9ef")],
+    embeds: [mooncakeBunny()],
     description:
       "Mooncake and Rabbit — a fully animated AR filter for Lai Sun Dining's China Tang mooncake campaign 2020.",
     role: "Designer",

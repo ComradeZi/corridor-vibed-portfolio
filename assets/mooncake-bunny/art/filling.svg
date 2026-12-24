@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="460" viewBox="0 0 220 115">
+  <title>Cut face: lotus paste, salted egg yolk and crust</title>
+  <defs>
+    <clipPath id="face"><rect y="5" width="220" height="105"/></clipPath>
+  </defs>
+  <rect width="220" height="115" fill="#d98a1e"/>
+  <g clip-path="url(#face)">
+    <rect width="220" height="115" fill="#8f4a30"/>
+    <path d="M58 5 92 60 60 110H128L150 48 122 5zM168 5 186 70 172 110H220V5z" fill="#9b5337"/>
+    <circle cy="57.5" r="45" fill="#e8730c"/>
+    <circle cy="57.5" r="40" fill="#f7a713"/>
+    <path d="M0 20 24 32 36 58 20 84 0 92z" fill="#ffbd2e"/>
+  </g>
+</svg>
