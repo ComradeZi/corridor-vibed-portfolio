@@ -294,6 +294,7 @@ function embedInfo(html) {
   if (/mirrorroom/i.test(src)) return { label: 'STEP INSIDE', loading: 'LOADING MIRROR ROOM', is3D: true };
   if (/papertruck/i.test(src)) return { label: 'FOLD THE TRUCK', loading: 'LOADING PAPER TRUCK', is3D: true };
   if (/mooncake-bunny/i.test(src)) return { label: 'MEET THE RABBIT', loading: 'LOADING MOONCAKE', is3D: true };
+  if (/fire16/i.test(src)) return { label: 'WAIT ON FOREVER', loading: 'LOADING FIRE16', is3D: true };
   return { label: 'LOAD EMBED' };
 }
 

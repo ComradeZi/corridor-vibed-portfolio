@@ -161,7 +161,7 @@ function renderPage(index) {
 
   const items = mediaOf(p);
   const embeds = (p.embeds || []).filter(Boolean);
-  const model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|mirrorroom|papertruck|mooncake-bunny/i.test(h));
+  const model = embeds.find((h) => /lumalabs|sketchfab|spline|polycam|mirrorroom|papertruck|mooncake-bunny|fire16/i.test(h));
   const open = (src) => { const b = el('button', 'pic'); b.type = 'button'; b.setAttribute('aria-label', 'Enlarge picture ' + (items.indexOf(src) + 1) + ' of ' + name); b.style.setProperty('--r', ratioOf(src)); b.append(new Shot(src).el); b.addEventListener('click', () => view(items, items.indexOf(src), name)); return b; };
 
   const hero = el('div', 'page__hero');

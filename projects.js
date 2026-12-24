@@ -71,6 +71,10 @@ const paperTruck = () =>
 const mooncakeBunny = () =>
   "<iframe src=\"assets/mooncake-bunny/mooncake-bunny.html\" width=\"100%\" height=\"100%\" title=\"China Tang rabbit and mooncake animation\" allow=\"fullscreen\" allowfullscreen style=\"border: none;\"></iframe>";
 
+// The Fire16 album animation. data-loud hushes the page's music, as it plays the album's own.
+const fire16 = () =>
+  "<iframe src=\"assets/fire16/fire16.html\" width=\"100%\" height=\"100%\" title=\"Fire16 Waiting on Forever animation\" allow=\"autoplay; encrypted-media; fullscreen\" allowfullscreen data-loud style=\"border: none;\"></iframe>";
+
 // Builds a Sketchfab 3D-model <iframe> embed from its model id.
 const sketchfab = (id) =>
   "<iframe title=\"A 3D model\" width=\"100%\" height=\"100%\" src=\"https://sketchfab.com/models/" + id + "/embed?autospin=0.2&autostart=1\" frameborder=\"0\" allow=\"autoplay; fullscreen; vr\" allowfullscreen></iframe>";
@@ -449,6 +453,7 @@ window.PROJECTS = [
       R2 + "fire16/SLIM%20CD%20COVER%20FRONT%20OUT_PRINT_V3.webp",
       R2 + "fire16/cdface.webp"
     ],
+    embeds: [fire16()],
     description:
       "A relic of the past — you still have a CD drive? Cover design for Fire16's album “Waiting on Forever”. The concept explores unknown emotions and their span into infinity. The project includes the CD jewel case, poster and CD face.",
     role: "Designer",
