@@ -96,7 +96,7 @@ function scan(html, poster, name) { // the 3D model or 3D scan that opens a page
   f.addEventListener('load', () => box.classList.add('is-ready'), { once: true });
   box.append(f);
   // on touch screens the 3D view would swallow scrolling until it is wanted
-  if (/mirrorroom/.test(html)) box.classList.add('is-live'); // it lets swipes through by itself
+  if (/mirrorroom|fire16/.test(html)) box.classList.add('is-live'); // these let swipes through by themselves
   else if (matchMedia('(pointer: coarse)').matches) {
     const b = el('button', 'go scan__touch', 'Look around in 3D');
     b.type = 'button';
@@ -173,7 +173,7 @@ export function renderProject(root, projects, index, { onClose, onStep, onView }
   const intro = el('div', 'page__intro');
   const words = el('div', 'page__words');
   words.append(el('p', '', project.description || ''));
-  if (project.link) { const a = el('a', 'go', 'See it live'); a.href = project.link; a.target = '_blank'; a.rel = 'noopener'; words.append(a); }
+  if (project.link) { const a = el('a', 'go', project.linkLabel || 'See it live'); a.href = project.link; a.target = '_blank'; a.rel = 'noopener'; words.append(a); }
   intro.append(words, receipt(project));
 
   const hero = el('div', 'page__hero');

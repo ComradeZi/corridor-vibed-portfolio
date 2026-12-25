@@ -268,13 +268,14 @@ function renderPage(i) {
     f.loading = 'lazy';
     f.addEventListener('load', () => box.classList.add('is-ready'));
     box.append(f);
-    if (coarse) { const b = button('jelly', 'Look around in 3D', () => { b.textContent = box.classList.toggle('is-live') ? 'Done looking' : 'Look around in 3D'; }); box.append(b); } // otherwise 3D would swallow scrolling
+    if (/fire16/.test(model)) box.classList.add('is-live'); // it lets swipes through by itself
+    else if (coarse) { const b = button('jelly', 'Look around in 3D', () => { b.textContent = box.classList.toggle('is-live') ? 'Done looking' : 'Look around in 3D'; }); box.append(b); } // otherwise 3D would swallow scrolling
     hero.append(box);
   } else if (items.length) { hero.append(picture(items, items[0], c.name, true)); rest = items.slice(1); }
 
   const story = el('div', 'story'), left = el('div'), facts = el('dl', 'facts');
   left.append(el('p', 'story__words', p.description || ''));
-  if (p.link) { const a = el('a', 'jelly', 'See it live'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; left.append(a); }
+  if (p.link) { const a = el('a', 'jelly', p.linkLabel || 'See it live'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; left.append(a); }
   const add = (k, v) => { if (!v) return; const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); facts.append(d); };
   add('Client', p.client); add('Role', p.role); add('Year', p.year); add('Time', p.duration); add('Tools', (p.tools || []).join(', '));
   (p.caseStudy || []).forEach((l) => { const k = l.indexOf(':'); if (k > 0) add(l.slice(0, k).trim(), l.slice(k + 1).trim()); else add('Note', l); });

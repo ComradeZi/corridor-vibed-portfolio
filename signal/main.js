@@ -174,7 +174,7 @@ function renderPage(index) {
     const box = s ? s.el : el('div', 'shot');
     if (!s) box.append(f);
     box.classList.add('shot--3d');
-    if (/mirrorroom/.test(model)) box.classList.add('is-live'); // it lets swipes through by itself
+    if (/mirrorroom|fire16/.test(model)) box.classList.add('is-live'); // these let swipes through by themselves
     else if (coarse) { // otherwise the 3D view would swallow scrolling
       const b = el('button', 'solid', 'Look around in 3D');
       b.type = 'button';
@@ -192,7 +192,7 @@ function renderPage(index) {
   (p.caseStudy || []).forEach((l) => { const c = l.indexOf(':'); if (c > 0) add(l.slice(0, c).trim(), l.slice(c + 1).trim()); else add('Note', l); });
   const left = el('div');
   left.append(words);
-  if (p.link) { const a = el('a', 'solid', 'See it live'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; left.append(a); }
+  if (p.link) { const a = el('a', 'solid', p.linkLabel || 'See it live'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; left.append(a); }
   story.append(left, facts);
 
   const clips = el('div', 'clips');

@@ -392,6 +392,7 @@ function openPopup(project) {
 
   if (project.link) {
     popupLink.href = project.link;
+    popupLink.textContent = (project.linkLabel || 'Open').toUpperCase() + '\u00a0\u2197';
     popupLink.hidden = false;
   } else {
     popupLink.hidden = true;
@@ -1146,6 +1147,7 @@ function downloadProjects() {
     ' *  caseStudy    string[] paragraphs, or "Role: names" lines shown as a credit list',
     ' *  tags         string[] short keywords shown as chips.',
     ' *  link         string   (optional) external URL; shown as a button when set.',
+    ' *  linkLabel    string   (optional) words on that button.',
     ' *',
     ' *  `window.ABOUT` holds the profile / contact panel (edited in the ABOUT card).',
     ' *  `window.CHARACTERS` now lives in tunings.js (avatar list for the tuning editor).',

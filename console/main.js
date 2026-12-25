@@ -345,14 +345,14 @@ function renderPage(i) {
     f.loading = 'lazy';
     f.addEventListener('load', () => box.classList.add('is-ready'));
     box.append(f);
-    if (/mirrorroom/.test(model)) box.classList.add('is-live'); // it lets swipes through by itself
+    if (/mirrorroom|fire16/.test(model)) box.classList.add('is-live'); // these let swipes through by themselves
     else if (coarse) { const b = button('key', 'Look around in 3D', () => { b.textContent = box.classList.toggle('is-live') ? 'Done looking' : 'Look around in 3D'; }); box.append(b); } // otherwise 3D would swallow scrolling
     hero.append(box);
   } else if (items.length) { hero.append(picture(items, items[0], g.name, true)); rest = items.slice(1); }
 
   const story = el('div', 'story'), left = el('div'), list = facts();
   left.append(el('p', 'story__words', p.description || ''));
-  if (p.link) { const a = el('a', 'key', 'See it live'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; left.append(a); }
+  if (p.link) { const a = el('a', 'key', p.linkLabel || 'See it live'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; left.append(a); }
   list.add('Client', p.client); list.add('Role', p.role); list.add('Year', p.year); list.add('Time', p.duration); list.add('Tools', (p.tools || []).join(', '));
   (p.caseStudy || []).forEach((l) => { const k = l.indexOf(':'); if (k > 0) list.add(l.slice(0, k).trim(), l.slice(k + 1).trim()); else list.add('Note', l); });
   story.append(left, list);

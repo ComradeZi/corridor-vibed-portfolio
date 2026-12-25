@@ -50,6 +50,7 @@
  *  caseStudy    string[] paragraphs, or "Role: names" lines shown as a credit list
  *  tags         string[] short keywords shown as chips.
  *  link         string   (optional) external URL; shown as a button when set.
+ *  linkLabel    string   (optional) words on that button.
  * ========================================================================== */
 
 // Base URL of the R2 bucket that hosts the project media on bting.io.
@@ -73,7 +74,7 @@ const mooncakeBunny = () =>
 
 // The Fire16 album animation. data-loud hushes the page's music, as it plays the album's own.
 const fire16 = () =>
-  "<iframe src=\"assets/fire16/fire16.html\" width=\"100%\" height=\"100%\" title=\"Fire16 Waiting on Forever animation\" allow=\"autoplay; encrypted-media; fullscreen\" allowfullscreen data-loud style=\"border: none;\"></iframe>";
+  "<iframe src=\"assets/fire16/fire16.html\" width=\"100%\" height=\"100%\" title=\"Fire16 Waiting on Forever animation\" allow=\"autoplay; fullscreen\" allowfullscreen data-loud style=\"border: none;\"></iframe>";
 
 // Builds a Sketchfab 3D-model <iframe> embed from its model id.
 const sketchfab = (id) =>
@@ -463,6 +464,8 @@ window.PROJECTS = [
     caseStudy: [
       "Design: Barton Ting"
     ],
-    tags: ["Album Cover", "Print", "Music"]
+    tags: ["Album Cover", "Print", "Music"],
+    link: "https://www.youtube.com/watch?v=85Yf10LUjz4",
+    linkLabel: "Listen on YouTube"
   }
 ];
