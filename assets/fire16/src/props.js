@@ -209,6 +209,7 @@ export function headphones() {
   }
   pad.computeVertexNormals();
 
+  const pads = []; // the hollow in the middle of each pad, where the sound comes out
   const outlets = [1, -1].map((s) => {
     const cup = new THREE.Group();
     cup.position.set(s * (BR - 0.35), -2.1, 0);
@@ -228,9 +229,10 @@ export function headphones() {
     const o = new THREE.Object3D();
     o.position.set(s * 1.05, -2.45, 0);
     cup.add(o);
+    pads.push(new THREE.Vector3(-s * 0.4, 0, 0).applyEuler(cup.rotation).add(cup.position));
     return o;
   });
-  return { group, outlets };
+  return { group, outlets, pads };
 }
 
 export class Cable {

@@ -16,6 +16,12 @@
   #ui button:hover { border-color: #58c4f2; }
   #ui button:disabled { opacity: .5; cursor: default; }
   #ui :focus-visible { outline: 2px solid #58c4f2; outline-offset: 2px; }
+  #ui .icon { display: grid; place-items: center; padding: 0 .7rem; }
+  .icon svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .icon:not([data-level="0"]) .off, .icon[data-level="0"] .low, .icon:not([data-level="2"]) .high { display: none; }
+  #volume { display: flex; align-items: center; gap: .7rem; padding: .7rem .9rem; border: 1px solid #ffffff2e; border-radius: 4px; background: #040a12e0; }
+  #volume input { width: 9rem; margin: 0; accent-color: #2f9fd6; cursor: pointer; }
+  #volume output { min-width: 2.6rem; text-align: right; font-variant-numeric: tabular-nums; }
   #filters { display: grid; gap: .1rem; padding: .7rem .9rem; border: 1px solid #ffffff2e; border-radius: 4px; background: #040a12e0; }
   #filters label { display: flex; align-items: center; gap: .6rem; padding: .25rem 0; cursor: pointer; }
   #filters input { accent-color: #2f9fd6; margin: 0; }
@@ -27,8 +33,10 @@
 <div id="ui" hidden>
   <audio id="song" loop></audio>
   <div id="filters" role="group" aria-label="Picture filters" hidden></div>
+  <div id="volume" hidden><input type="range" id="volume-slider" min="0" max="100" value="100" aria-label="Music volume"><output id="volume-value" for="volume-slider">100%</output></div>
   <div class="row">
     <button id="music-toggle" disabled>Play music</button>
+    <button id="volume-toggle" class="icon" data-level="2" aria-label="Volume" title="Volume" aria-expanded="false" aria-controls="volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="low" d="M15.300 9.300a4 4 0 0 1 0 5.400"/><path class="high" d="M18 6.600a8 8 0 0 1 0 10.800"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
     <button id="filters-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
   </div>
 </div>

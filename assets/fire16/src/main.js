@@ -4,6 +4,7 @@ import faceUrl from '../asset/cdface.webp';
 import { clamp, rng, smooth } from './util.js';
 import { jewelCase, walkman, headphones, Cable } from './props.js';
 import { Sandals } from './sandals.js';
+import { Wave } from './wave.js';
 import { Post } from './post.js';
 import { filterPanel, music } from './ui.js';
 
@@ -105,7 +106,8 @@ async function start() {
   for (const o of clear) { const m = new THREE.Mesh(o.geometry, stamp); m.renderOrder = 999; o.add(m); }
   // Keep softbox glare off the disc art and the display.
   for (const m of player.dim) { m.envMap = scene.environment; m.envMapIntensity = 0.22; }
-  const cable = new Cable(scene), sandals = new Sandals(scene);
+  const cable = new Cable(scene), sandals = new Sandals(scene), wave = new Wave(phones);
+  let sound = null;
 
   const post = new Post(renderer);
 
@@ -184,6 +186,7 @@ async function start() {
     camera.lookAt(0, 0, 0);
 
     sandals.update(t, camera, calm.matches);
+    wave.update(dt, sound, camera, calm.matches);
     stars.rotation.set(0, t * 0.0012, t * 0.0004);
     stars.material.uniforms.time.value = sky.material.uniforms.time.value = t;
     post.render(scene, camera, t, focus.set(distance - 9.5, distance + 34, 11, 110));
@@ -208,7 +211,7 @@ async function start() {
   view.classList.add('ready');
   document.getElementById('ui').hidden = false;
   filterPanel(post);
-  music();
+  sound = music();
 }
 
 start().catch((err) => {
