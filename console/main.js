@@ -5,6 +5,10 @@ import { PICS, ART } from './pics.js';
 import { gameFor, ABOUT_GAME } from './games.js';
 import { drawLabel, drawFront } from './cart.js';
 import { Music } from './music.js';
+import { ARCADE } from './arcade.js';
+import { Player, KEYS } from './play.js';
+import { TouchPad } from './pad.js';
+import { LapPad } from './pad3d.js';
 
 const $ = (id) => document.getElementById(id);
 const html = document.documentElement;
@@ -27,14 +31,15 @@ function el(tag, cls, text) {
 }
 function button(cls, text, fn) { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
 
-const games = projects.map((p, i) => ({ ...gameFor(p, i), id: p.id || 'p' + i, project: p, items: mediaOf(p), note: [p.client, p.year].filter(Boolean).join(', ') }));
-games.push({ ...ABOUT_GAME, items: [], note: ABOUT_GAME.name });
-const N = games.length;
+const work = projects.map((p, i) => ({ ...gameFor(p, i), id: p.id || 'p' + i, project: p, items: mediaOf(p), note: [p.client, p.year].filter(Boolean).join(', ') }));
+work.push({ ...ABOUT_GAME, items: [], note: ABOUT_GAME.name });
+const arcade = ARCADE.map((g) => ({ ...g, items: [] }));
+let games = work, N = games.length; // the shelf on show
 
 /* ---------------------------------- sound -------------------------------- */
 const audio = { on: true, ctx: null };
 const music = { on: store.get('console-music') !== '0', band: null, mood: 'shelf' };
-const MOODS = { shelf: [0.7, 6200, 1.6], load: [0.2, 1600, 0.5], tv: [0.38, 1500, 2], quiet: [0, 1200, 0.5] }; // loudness, brightness, seconds
+const MOODS = { shelf: [0.7, 6200, 1.6], load: [0.2, 1600, 0.5], tv: [0.38, 1500, 2], play: [0.42, 3600, 1.2], quiet: [0, 1200, 0.5] }; // loudness, brightness, seconds
 function wakeAudio() { // browsers only allow sound from a first click, tap or key
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!(audio.on || music.on) || !Ctx) return;
@@ -50,7 +55,7 @@ function band() { // start, stop or fade the music to fit what is on screen
   m.mood(...(on ? MOODS[music.mood] : MOODS.quiet));
   if (on) m.start(); else music.rest = setTimeout(() => m.stop(), 900);
 }
-const tvMood = () => ($('page').querySelector('.clip iframe, iframe[data-loud]') ? 'quiet' : 'tv');
+const tvMood = () => (playing() ? 'play' : $('page').querySelector('.clip iframe, iframe[data-loud]') ? 'quiet' : 'tv');
 window.addEventListener('message', (e) => { // the mirror room has its own sound
   const f = e.origin === location.origin && e.data && e.data.mirrorRoom === 'sound' && [...document.querySelectorAll('iframe')].find((q) => q.contentWindow === e.source);
   if (!f) return;
@@ -99,10 +104,15 @@ const cues = {
   jingle: () => [587, 740, 880, 1319, 1175].forEach((f, i) => { note(f, i * 0.09, { gain: 0.1, len: i === 4 ? 0.7 : 0.16 }); note(f / 2, i * 0.09, { type: 'square', gain: 0.018, len: i === 4 ? 0.5 : 0.12 }); }),
   tune: () => rush(0, 0.22, 0.12, 4200, 2600, 0.3),
   off: () => { rush(0, 0.03, 0.4, 3000, 1800, 3); note(900, 0, { type: 'sine', gain: 0.05, len: 0.3, to: 60 }); },
+  press: () => rush(0, 0.022, 0.1, 2100, 1300, 2.5),
+  start: () => [440, 660, 880].forEach((f, i) => note(f, i * 0.07, { gain: 0.09, len: i === 2 ? 0.3 : 0.09 })),
+  coin: () => { note(880, 0, { gain: 0.09, len: 0.07 }); note(1320, 0.06, { gain: 0.09, len: 0.16 }); },
+  level: () => [660, 880, 990, 1320].forEach((f, i) => note(f, i * 0.075, { gain: 0.1, len: i === 3 ? 0.4 : 0.1 })),
+  over: () => { [523, 440, 349, 262].forEach((f, i) => note(f, i * 0.13, { gain: 0.11, len: i === 3 ? 0.5 : 0.14 })); buzz(60); },
   pop: () => { note(130, 0, { gain: 0.3, len: 0.13, to: 330 }); rush(0, 0.06, 0.3, 1200, 2600, 1); buzz(20); },
 };
 function soundText() {
-  document.querySelectorAll('.js-music').forEach((b) => { b.textContent = music.on ? 'Music on' : 'Music off'; });
+  document.querySelectorAll('.js-music').forEach((b) => { b.querySelector('span').textContent = music.on ? 'Music on' : 'Music off'; b.classList.toggle('is-off', !music.on); });
 }
 function setSound(effects, tunes) {
   const more = effects && !audio.on;
@@ -119,25 +129,36 @@ soundText();
 /* ---------------------------------- stage -------------------------------- */
 await Promise.all(['40px "Dela Gothic One"', '500 20px "Familjen Grotesk"'].map((f) => document.fonts.load(f, 'BARTON'))).catch(() => {});
 let stage;
-try { stage = new Stage($('view'), games, !coarse); } catch (e) { html.classList.add('no-3d'); }
+try { stage = new Stage($('view'), [work, arcade], !coarse); } catch (e) { html.classList.add('no-3d'); }
 let state = 'shelf'; // shelf, hold, busy or tv
 let shown = '';      // id of the game on the TV
 let front = -1;
 
 function tubeBox() { // where the TV picture goes once we are close to it
-  const W = html.clientWidth, H = window.innerHeight, m = W < 700 ? 8 : 14, bar = H < 480 ? 56 : 72, h = H - m - bar, w = Math.min(W - 2 * m, h * 1.5);
+  const W = html.clientWidth, H = window.innerHeight;
+  if (games === arcade) { // games are always 4:3, with room for the controller
+    const land = coarse && W > H, stack = !land && W < 760, m = W < 700 ? 8 : 14;
+    html.dataset.lay = land ? 'land' : stack ? 'stack' : 'side';
+    const h = land ? Math.min(H - 62, (W - 300) * 0.75) : stack ? Math.min((W - 2 * m) * 0.75, H * (coarse ? 0.46 : 0.52)) : Math.min(H * 0.58, (W - 2 * 170) * 0.75), w = h / 0.75;
+    return { left: (W - w) / 2, top: land ? 8 : m + (stack && !coarse ? 0 : 4), width: w, height: h };
+  }
+  const m = W < 700 ? 8 : 14, bar = H < 480 ? 56 : 72, h = H - m - bar, w = Math.min(W - 2 * m, h * 1.5);
   return { left: (W - w) / 2, top: m, width: w, height: h };
 }
 function resize() {
   const t = tubeBox(), s = html.style;
   s.setProperty('--tx', t.left + 'px'); s.setProperty('--ty', t.top + 'px'); s.setProperty('--tw', t.width + 'px'); s.setProperty('--th', t.height + 'px'); s.setProperty('--tr', Math.min(t.width, t.height) * 0.05);
   if (stage) stage.resize(t);
+  player.resize(t.width, t.height);
+  if (lap) { const h = window.innerHeight - t.top - t.height - (html.dataset.lay === 'stack' ? 54 : -t.height * 0.02), w = Math.min(html.clientWidth, h * 2.7); $('lap').style.width = w + 'px'; $('lap').style.height = h + 'px'; lap.resize(w, h); }
   sizes = null;
 }
 
 /* the sliding titles */
-const titles = games.map((g, i) => { const b = button('', g.name, () => { if (Math.round(stage.to) === stage.slotOf(i)) load(); else bring(i); }); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) bring(i); }); $('rail').append(b); return b; });
+let titles = [];
+function letter() { $('rail').replaceChildren(); sizes = null; titles = games.map((g, i) => { const b = button('', g.name, () => { if (Math.round(stage.to) === stage.slotOf(i)) load(); else bring(i); }); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) bring(i); }); $('rail').append(b); return b; }); }
 let sizes = null;
+letter();
 function rail(p) {
   if (!sizes) sizes = titles.map((b) => b.offsetWidth);
   const gap = Math.max(26, innerWidth * 0.032), c = Math.floor(p), f = p - c, half = N >> 1, x = new Map([[c, 0]]);
@@ -151,6 +172,27 @@ function rail(p) {
     b.style.transform = 'translate(' + (x.get(s) - shift - sizes[i] / 2).toFixed(1) + 'px,0)';
     b.style.opacity = (0.34 + 0.66 * near).toFixed(3);
   }
+}
+async function shelf(list, quick) { // swap the projects for the games, or back
+  if (games === list) return;
+  const swap = () => {
+    games = list; N = list.length; front = -1;
+    html.classList.toggle('is-arcade', list === arcade);
+    $('open-games').textContent = list === arcade ? 'Projects' : 'Games';
+    $('rail').setAttribute('aria-label', list === arcade ? 'Games' : 'Projects');
+    letter();
+    if (stage) { stage.fill(list); stage.p = 0; }
+    resize();
+    if (stage) heading(0); else flat();
+  };
+  if (!stage || quick) { swap(); if (stage) stage.intro = 1; return; }
+  state = 'busy';
+  cues.whoosh();
+  $('rail').classList.add('is-out');
+  await stage.clear();
+  swap();
+  $('rail').classList.remove('is-out');
+  state = 'shelf';
 }
 function facing() { // tell the page which cartridge is at the front
   const i = mod(Math.round(stage.to), N);
@@ -239,16 +281,22 @@ $('home').addEventListener('wheel', (e) => { // either wheel direction walks alo
   wheelT = setTimeout(() => { if (state === 'shelf' && !grab) heading(stage.nearest(stage.to)); }, 130);
 }, { passive: false });
 $('cap-play').addEventListener('click', () => load());
-$('open-about').addEventListener('click', () => { if (stage) { bring(N - 1); setTimeout(() => load(), 420); } else go('about'); });
+$('open-games').addEventListener('click', () => { if (state === 'shelf') shelf(games === work ? arcade : work); });
+$('open-about').addEventListener('click', () => { if (state !== 'shelf') return; shelf(work, true); if (stage) { bring(N - 1); setTimeout(() => load(), 420); } else go('about'); });
 window.addEventListener('pointerdown', () => { if (state === 'busy' && stage) stage.speed = 2.6; }, true); // click to hurry things along
 
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if ($('big').open) { if (e.key === 'ArrowLeft') turn(at - 1); if (e.key === 'ArrowRight') turn(at + 1); return; }
+  if (e.code === 'KeyF' && !onBoard) return fullscreen();
   if (e.key === 'm' || e.key === 'M') { const on = !(audio.on || music.on); return setSound(on, on); }
   if (onBoard) return;
   if (state === 'tv') {
     if (e.key === 'Escape') close();
+    else if (playing()) {
+      const k = KEYS[e.code];
+      if (e.code === 'KeyP') { if (!e.repeat) player.toggle(); } else if (k && !((e.code === 'Space' || e.code === 'Enter') && e.target.closest('button'))) { e.preventDefault(); if (!e.repeat) push(k, true); }
+    }
     else if (e.key === 'ArrowLeft') channel(-1);
     else if (e.key === 'ArrowRight') channel(1);
   } else if (state === 'shelf' && stage) {
@@ -261,6 +309,65 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+/* --------------------------------- games --------------------------------- */
+const player = new Player($('screen'), { store, cue: (n) => cues[n] && cues[n](), changed: (s) => {
+  $('pause').querySelector('span').textContent = s === 'pause' ? 'Resume' : 'Pause';
+  $('pause').disabled = s === 'idle';
+} });
+let lap = null; // the 3D controller, made when it is first needed
+function playing() { return state === 'tv' && !!player.def; }
+function push(k, on) {
+  if (!playing()) return;
+  if (k === 'pause') { if (on) player.toggle(); } else player.input(k, on);
+  if (lap) lap.press(k, on);
+}
+new TouchPad($('pad'), push);
+window.addEventListener('keyup', (e) => { const k = KEYS[e.code]; if (k) push(k, false); });
+const letGo = () => { player.release(); if (lap) lap.release(); };
+window.addEventListener('blur', () => { letGo(); player.pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) player.pause(true); });
+$('pause').addEventListener('click', () => player.toggle());
+$('panel').addEventListener('click', (e) => { if (e.detail && playing()) $('screen').focus({ preventScroll: true }); }); // so Space goes back to the game
+let told = false;
+function plug(g) { // start a game on the TV
+  $('screen').hidden = false;
+  $('page').hidden = true;
+  $('panel').classList.add('is-play');
+  $('pad').hidden = !coarse;
+  $('screen').setAttribute('aria-label', g.name + '. ' + g.how);
+  if (!coarse && !lap && !html.classList.contains('no-3d')) { try { lap = new LapPad($('lap'), push); } catch (_) { /* the keyboard still works */ } }
+  document.fonts.load('900 40px "M PLUS Rounded 1c"');
+  document.fonts.load('500 30px "M PLUS Rounded 1c"');
+  player.open(g);
+  if (!coarse && !told) { told = true; toast('Arrows move, Z or Space is A, X is B, P pauses, Esc ejects'); }
+  resize();
+  if (lap) lap.show(true);
+  $('screen').focus({ preventScroll: true });
+}
+function unplug() {
+  if (!player.def) return;
+  letGo();
+  player.close();
+  if (lap) lap.show(false);
+  $('screen').hidden = $('pad').hidden = true;
+  $('page').hidden = false;
+  $('panel').classList.remove('is-play');
+}
+
+/* ------------------------------ full screen ------------------------------ */
+const canFull = !!(html.requestFullscreen || html.webkitRequestFullscreen), isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+let toastT;
+function toast(text) { $('toast').textContent = text; $('toast').classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('is-on'), 5000); }
+function fullscreen() {
+  if (!canFull) return toast('This browser has no full screen. Use Share, then Add to Home Screen, and open it from there.');
+  const p = isFull() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (html.requestFullscreen || html.webkitRequestFullscreen).call(html);
+  if (p && p.catch) p.catch(() => toast('Full screen was blocked by the browser.'));
+}
+const fullText = () => document.querySelectorAll('.js-full').forEach((b) => { const s = isFull() ? 'Exit full screen' : 'Full screen'; b.setAttribute('aria-label', s); b.title = s; b.classList.toggle('is-on', !!isFull()); });
+document.querySelectorAll('.js-full').forEach((b) => { b.hidden = navigator.standalone === true; b.addEventListener('click', fullscreen); });
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { fullText(); resize(); });
+fullText();
+
 /* --------------------------------- all work ------------------------------ */
 function matches(p, f) {
   return (p.tags || []).some((t) => (f.tags || []).some((q) => q.toLowerCase() === t.toLowerCase()))
@@ -269,7 +376,7 @@ function matches(p, f) {
 let onBoard = false, boardPushed = false;
 const board = $('board');
 const cards = projects.map((p, i) => {
-  const g = games[i], li = el('li'), b = button('game', null, () => pick(i));
+  const g = work[i], li = el('li'), b = button('game', null, () => pick(i));
   b.append(el('strong', '', g.name), el('span', '', [p.category, p.year].filter(Boolean).join(', ')));
   li.append(b);
   $('list').append(li);
@@ -291,7 +398,7 @@ function openBoard() {
   board.style.setProperty('--c', games[Math.max(front, 0)].wall);
   document.title = 'All Work, Barton Ting';
   board.showModal();
-  picturesReady.then(() => cards.forEach((b, i) => { if (!b.querySelector('canvas')) b.prepend(drawFront(games[i], 520)); }));
+  picturesReady.then(() => cards.forEach((b, i) => { if (!b.querySelector('canvas')) b.prepend(drawFront(work[i], 520)); }));
 }
 function hideBoard() { if (!onBoard) return; onBoard = false; board.close(); document.title = 'Barton Ting, multimedia designer in Hong Kong'; }
 function closeBoard() {
@@ -303,7 +410,8 @@ async function pick(i) { // back to the shelf with that cartridge in front, then
   for (let k = 0; stage && state !== 'shelf' && k < 400; k++) { stage.speed = 3; await new Promise(requestAnimationFrame); } // the last game may still be ejecting
   if (!onBoard) return;
   hideBoard();
-  if (!stage) return go(games[i].id);
+  if (!stage) return go(work[i].id);
+  shelf(work, true);
   bring(i);
   stage.p = stage.to;
   setTimeout(() => { if (state === 'shelf' && !onBoard && front === i) load(); }, 350);
@@ -404,21 +512,27 @@ function clearPage() { seen.disconnect(); $('page').querySelectorAll('video').fo
 let pushed = false, tuning = 0;
 const read = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (_) { return ''; } };
 const find = (id) => games.findIndex((g) => g.id === id);
+function reach(id) { // find a cartridge on either shelf, and put that shelf up
+  const list = [work, arcade].find((l) => l.some((g) => g.id === id));
+  if (!list) return -1;
+  shelf(list, true);
+  return find(id);
+}
 const isWork = () => /^(work|all)$/.test(read());
 const bare = () => location.pathname + location.search;
 
-function air(i) { // the page takes over from the 3D picture
-  renderPage(i);
+function air(i) { // the page or the game takes over from the 3D picture
+  unplug();
+  if (games[i].play) $('tube').style.setProperty('--page', games[i].page); else renderPage(i);
   state = 'tv';
-  setMood(tvMood());
   shown = games[i].id;
   html.classList.add('is-away');
   $('home').inert = true;
   $('tube').hidden = $('panel').hidden = false;
-  $('page').scrollTop = 0;
-  $('page').focus({ preventScroll: true });
+  if (games[i].play) plug(games[i]); else { $('page').scrollTop = 0; $('page').focus({ preventScroll: true }); }
+  setMood(tvMood());
   document.title = games[i].name + ', Barton Ting';
-  $('osd').textContent = 'CH ' + String(i + 1).padStart(2, '0');
+  $('osd').textContent = games[i].play ? '' : 'CH ' + String(i + 1).padStart(2, '0');
   $('osd').classList.remove('is-on');
   void $('osd').offsetWidth;
   $('osd').classList.add('is-on');
@@ -445,6 +559,7 @@ async function off() { // eject
   if (state !== 'tv' && state !== 'busy') return;
   const focus = titles[front];
   setMood('shelf');
+  unplug();
   $('tube').hidden = $('panel').hidden = true;
   clearPage();
   shown = '';
@@ -482,13 +597,14 @@ async function retune(i) { // change channel without going back to the shelf
   $('tube').classList.remove('is-tuning');
   if (state === 'tv') air(i);
 }
-function channel(d) { if (state !== 'tv') return; const i = mod(find(shown) + d, N); shown = games[i].id; history.replaceState(null, '', bare() + '#' + shown); retune(i); }
+function channel(d) { if (state !== 'tv' || player.def) return; const i = mod(find(shown) + d, N); shown = games[i].id; history.replaceState(null, '', bare() + '#' + shown); retune(i); }
 $('prev').addEventListener('click', () => channel(-1));
 $('next').addEventListener('click', () => channel(1));
-function go(id) { const i = find(id); if (i < 0) return; history.pushState(null, '', bare() + '#' + id); pushed = true; air(i); }
+function go(id) { const i = reach(id); if (i < 0) return; history.pushState(null, '', bare() + '#' + id); pushed = true; air(i); }
 
 window.addEventListener('popstate', () => {
-  const i = find(read());
+  if (state === 'busy') { if (find(read()) < 0) pushed = false; return; } // load() looks at the address itself when it is done
+  const i = reach(read());
   if (i < 0) {
     pushed = false;
     if (state === 'tv') off();
@@ -522,7 +638,8 @@ $('big-stage').addEventListener('touchend', (e) => { const d = sx == null ? 0 : 
 
 /* ---------------------------------- start -------------------------------- */
 const artOf = (g) => (ART.includes(g.id) ? 'art/' + g.id + '.webp' : small(g.items.find((s) => !isVideo(s)) || g.items[0] || ''));
-const picturesReady = Promise.all(games.map(async (g) => {
+const picturesReady = Promise.all([...work, ...arcade].map(async (g) => {
+  if (g.paint) { g.art = Object.assign(el('canvas'), { width: 1000, height: 750 }); g.paint(g.art.getContext('2d'), 1000, 750); if (stage) stage.print(g, g.art); return; }
   const src = artOf(g);
   if (!src) return;
   const im = new Image();
@@ -531,9 +648,11 @@ const picturesReady = Promise.all(games.map(async (g) => {
   g.art = im;
   if (stage) stage.print(g, im);
 }));
+function flat() { picturesReady.then(() => { area.replaceChildren(); games.forEach((g) => { const b = button('', null, () => go(g.id)); b.setAttribute('aria-label', g.name); g.face = drawLabel(g, g.art, 640); b.append(g.face); area.append(b); }); }); } // without 3D: a plain wall of labels
 resize();
-window.addEventListener('resize', resize);
-const first = find(read());
+let upright = innerWidth < innerHeight;
+window.addEventListener('resize', () => { resize(); if (coarse && upright !== innerWidth < innerHeight) player.pause(true); upright = innerWidth < innerHeight; });
+const first = reach(read());
 if (stage) {
   stage.cue = (n) => cues[n] && cues[n]();
   let shade = '';
@@ -564,7 +683,7 @@ if (stage) {
   requestAnimationFrame(loop);
 } else {
   html.classList.add('is-ready');
-  picturesReady.then(() => games.forEach((g) => { const b = button('', null, () => go(g.id)); b.setAttribute('aria-label', g.name); g.face = drawLabel(g, g.art, 640); b.append(g.face); area.append(b); }));
+  flat();
   if (first >= 0) air(first);
 }
 if (isWork()) openBoard();

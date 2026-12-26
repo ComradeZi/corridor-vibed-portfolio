@@ -6,6 +6,9 @@
 <title>Barton Ting, multimedia designer in Hong Kong</title>
 <meta name="description" content="A shelf of game cartridges, one for each project by Barton Ting: pop-ups, 3D, animation, AR and print. Pick one and play it on the TV.">
 <meta name="theme-color" content="#8fd3ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barton Ting">
 <meta property="og:title" content="Barton Ting's game shelf">
 <meta property="og:description" content="Every project is a cartridge. Pick one and push it into the console.">
 <meta property="og:type" content="website">
@@ -21,9 +24,11 @@
   <header class="top">
     <h1>Barton Ting</h1>
     <nav aria-label="Main">
+      <button type="button" id="open-games">Games</button>
       <button type="button" id="open-board">All Work</button>
       <button type="button" id="open-about">About</button>
-      <button type="button" class="js-music">Music on</button>
+      <button type="button" class="js-music"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 15.500V4.500l10-2v11"/><ellipse cx="4.800" cy="15.500" rx="2.700" ry="2.200"/><ellipse cx="14.800" cy="13.500" rx="2.700" ry="2.200"/><path class="slash" d="M2 2l16 16"/></svg><span>Music on</span></button>
+      <button type="button" class="js-full icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="out" d="M3 7.500V3h4.500M12.500 3H17v4.500M17 12.500V17h-4.500M7.500 17H3v-4.500"/><path class="in" d="M7.500 3v4.500H3M17 7.500h-4.500V3M12.500 17v-4.500H17M3 12.500h4.500V17"/></svg></button>
     </nav>
   </header>
   <div class="rail" id="rail" role="group" aria-label="Projects"></div>
@@ -37,14 +42,20 @@
 
 <section class="tube" id="tube" hidden>
   <article class="page" id="page" tabindex="-1"></article>
+  <canvas class="screen" id="screen" role="img" tabindex="-1" hidden></canvas>
   <p class="osd" id="osd" aria-hidden="true"></p>
 </section>
 <div class="panel" id="panel" role="group" aria-label="TV controls" hidden>
   <button class="key key--red" type="button" id="eject">Eject</button>
+  <button class="key" type="button" id="pause"><span>Pause</span></button>
   <button class="key" type="button" id="prev">Previous</button>
   <button class="key" type="button" id="next">Next</button>
-  <button class="key js-music" type="button">Music on</button>
+  <button class="key js-music" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 15.500V4.500l10-2v11"/><ellipse cx="4.800" cy="15.500" rx="2.700" ry="2.200"/><ellipse cx="14.800" cy="13.500" rx="2.700" ry="2.200"/><path class="slash" d="M2 2l16 16"/></svg><span>Music on</span></button>
+  <button class="key js-full icon" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="out" d="M3 7.500V3h4.500M12.500 3H17v4.500M17 12.500V17h-4.500M7.500 17H3v-4.500"/><path class="in" d="M7.500 3v4.500H3M17 7.500h-4.500V3M12.500 17v-4.500H17M3 12.500h4.500V17"/></svg></button>
 </div>
+<div class="pad" id="pad" role="group" aria-label="Controller" hidden></div>
+<canvas class="lap" id="lap" aria-hidden="true" hidden></canvas>
+<p class="toast" id="toast" role="status"></p>
 
 <dialog class="board" id="board" aria-labelledby="board-title">
   <header class="board__head">

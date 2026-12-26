@@ -161,6 +161,7 @@ Add these to the end of the address to go straight to something:
 | Gadget cartridge names and colours | [`gadget/carts.js`](gadget/carts.js) |
 | Console cartridge names, logos and colours | [`console/games.js`](console/games.js) |
 | Mirror room videos (CASETiFY Cube) | [`assets/mirrorroom/shows.js`](assets/mirrorroom/shows.js) |
+| Console playable games (shared with Gadget) | [`console/arcade.js`](console/arcade.js) |
 | Console label art | The recipes in [`console/make_art.py`](console/make_art.py) |
 
 A new project works without any of these. Street, Gadget and Console give it default

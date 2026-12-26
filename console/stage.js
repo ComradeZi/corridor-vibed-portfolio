@@ -11,7 +11,7 @@ const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const mod = (a, n) => ((a % n) + n) % n;
 const HALF = Math.PI / 2, MAX = 42, LEAN = 0.3; // LEAN: how far down we look at the console
 
-function studio(renderer) { // soft boxes for the plastic to reflect
+export function studio(renderer) { // soft boxes for the plastic to reflect
   const s = new THREE.Scene();
   s.background = new THREE.Color(0.55, 0.55, 0.57);
   const add = (power, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
@@ -20,7 +20,7 @@ function studio(renderer) { // soft boxes for the plastic to reflect
   p.dispose();
   return t;
 }
-function pebble() { // the fine texture of moulded plastic
+export function pebble() { // the fine texture of moulded plastic
   const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d'), d = g.createImageData(128, 128);
   for (let i = 0; i < d.data.length; i += 4) { const v = 110 + Math.random() * 90; d.data.set([v, v, v, 255], i); }
   g.putImageData(d, 0, 0);
@@ -77,9 +77,8 @@ class Boot { // the spinning low-poly logo shown while a game starts, drawn smal
 }
 
 export class Stage {
-  constructor(view, games, fine) {
-    this.games = games;
-    this.N = games.length;
+  constructor(view, shelves, fine) { // shelves: lists of cartridges, one list on show at a time
+    const all = shelves.flat(), games = shelves[0];
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 100, 9000);
@@ -96,9 +95,9 @@ export class Stage {
     const moulds = new Moulds(), bump = pebble(), sharp = r.capabilities.getMaxAnisotropy();
     this.print = (g, art) => { printLabel(g, art, fine ? 1000 : 640, sharp); this.wake(300); };
     this.awake = 0;
-    games.forEach((g) => { materials(g, bump, sharp); this.print(g, null); });
+    all.forEach((g) => { materials(g, bump, sharp); this.print(g, null); });
+    this.moulds = moulds;
     this.ring = [];
-    for (let k = 0; k < Math.max(2, Math.ceil(36 / this.N)); k++) games.forEach((g) => { const c = new Cart(moulds, g); this.ring.push(c); this.scene.add(c); });
     this.hand = new Cart(moulds, games[0]); // the one that has left the shelf
     this.scene.add(this.hand);
     this.boot = new Boot();
@@ -106,10 +105,9 @@ export class Stage {
     this.words = new THREE.CanvasTexture(this.wordsC);
 
     this.p = 0; this.to = 0;
-    this.flip = games.map(() => 0); this.flipTo = games.map(() => 0);
     this.hover = null; this.lift = new Map(); this.pose = new Map(); this.spots = [];
     this.mouse = [0, 0]; this.aim = [0, 0];
-    this.intro = 0; this.ready = false;
+    this.intro = 0; this.ready = false; this.leaving = null;
     this.cam = 0;       // 0 looks at the shelf, 1 at the console
     this.dive = 0;      // 1 = the TV fills the window
     this.tv = 0;        // power
@@ -121,7 +119,18 @@ export class Stage {
     this.wallTo = this.wallNow.clone();
     this.v = new THREE.Vector3(); this.q = new THREE.Vector3();
     this.cue = () => {};
+    this.fill(games);
   }
+  fill(games) { // put a list of cartridges on the shelf
+    this.games = games;
+    this.N = games.length;
+    this.ring.forEach((c) => this.scene.remove(c));
+    this.ring = [];
+    for (let k = 0; k < Math.max(2, Math.ceil(36 / this.N)); k++) games.forEach((g) => { const c = new Cart(this.moulds, g); this.ring.push(c); this.scene.add(c); });
+    this.flip = games.map(() => 0); this.flipTo = games.map(() => 0);
+    this.lift.clear(); this.pose.clear(); this.spots = []; this.hover = null;
+  }
+  clear() { this.wake(1500); return new Promise((r) => { this.leaving = r; }); } // everything flies up off the shelf
   wake(ms) { this.awake = Math.max(this.awake, performance.now() + ms); }
 
   resize(tube) { // tube: where the TV picture sits in the window once we are close
@@ -337,7 +346,7 @@ export class Stage {
     const k = 1 - Math.exp(-dt * 7), move = this.to - this.p;
     if (Math.abs(move) > 0.0004) { this.p += move * (this.held ? 1 - Math.exp(-dt * 24) : k); this.wake(120); } else this.p = this.to;
     for (const i of [0, 1]) { const d = this.mouse[i] - this.aim[i]; if (Math.abs(d) > 0.002) { this.aim[i] += d * k; this.wake(80); } }
-    if (this.ready && this.intro < 1) { this.intro = Math.min(1, this.intro + dt / 1.6); this.wake(120); }
+    if (this.leaving) { this.intro = Math.max(0, this.intro - dt / 0.5); this.wake(120); if (!this.intro) { const done = this.leaving; this.leaving = null; done(); } } else if (this.ready && this.intro < 1) { this.intro = Math.min(1, this.intro + dt / 1.6); this.wake(120); }
     const c = this.wallNow, w = this.wallTo, far = Math.abs(c.r - w.r) + Math.abs(c.g - w.g) + Math.abs(c.b - w.b);
     if (far > 0.002) { c.lerp(w, 1 - Math.exp(-dt * 6)); this.wake(80); }
     const dim = this.tv * 0.62;
